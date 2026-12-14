@@ -59,6 +59,7 @@ export default function SettingsPage() {
     updateRoleGroupPermission,
     deleteRoleGroup,
     assignMemberRole,
+    addTeamMember,
     resetDemoData,
   } = useCashFlow();
 
@@ -74,12 +75,54 @@ export default function SettingsPage() {
     canManageTeam: false,
   });
 
+  // Add Team Member modal state
+  const [showNewMember, setShowNewMember] = useState(false);
+  const [memberName, setMemberName] = useState("");
+  const [memberEmail, setMemberEmail] = useState("");
+  const [memberPassword, setMemberPassword] = useState("");
+  const [memberRoleId, setMemberRoleId] = useState("");
+  const [memberLoading, setMemberLoading] = useState(false);
+  const [memberError, setMemberError] = useState("");
+
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!roleName.trim()) return;
     await createRoleGroup(roleName.trim(), newPerms);
     setRoleName("");
     setShowNewRole(false);
+  };
+
+  const handleOpenNewMember = () => {
+    const defaultRole =
+      state.roleGroups.find((r) => r.name.toLowerCase().includes("admin")) ??
+      state.roleGroups[0];
+    setMemberRoleId(defaultRole?.id ?? "");
+    setMemberError("");
+    setShowNewMember(true);
+  };
+
+  const handleCreateMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMemberError("");
+    setMemberLoading(true);
+    try {
+      const res = await addTeamMember({
+        fullName: memberName,
+        email: memberEmail,
+        password: memberPassword,
+        roleGroupId: memberRoleId || state.roleGroups[0]?.id || "",
+      });
+      if (!res.ok) {
+        setMemberError(res.error ?? "Gagal menambah anggota tim.");
+        return;
+      }
+      setMemberName("");
+      setMemberEmail("");
+      setMemberPassword("");
+      setShowNewMember(false);
+    } finally {
+      setMemberLoading(false);
+    }
   };
 
   return (
@@ -220,13 +263,25 @@ export default function SettingsPage() {
 
       {/* Team Members */}
       <section className="rounded-xl bg-white border border-[#e4e7e2] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#eef0ec]">
-          <h2 className="text-base font-bold text-[#132a23]">
-            Daftar Anggota Tim Workspace
-          </h2>
-          <p className="text-xs text-[#52605b]">
-            Tetapkan role group untuk setiap anggota tim.
-          </p>
+        <div className="px-5 py-4 border-b border-[#eef0ec] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-[#132a23]">
+              Daftar Anggota Tim Workspace ({state.teamMembers.length} Akun)
+            </h2>
+            <p className="text-xs text-[#52605b]">
+              Tambahkan akun login untuk Admin Proyek atau Site Manager agar langsung terhubung ke proyek perusahaan ini.
+            </p>
+          </div>
+          {permissions.canManageTeam && (
+            <button
+              type="button"
+              onClick={handleOpenNewMember}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f766e] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0d625c] min-h-[40px] self-start sm:self-auto"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Tambah Anggota Tim
+            </button>
+          )}
         </div>
 
         <div className="divide-y divide-[#eef0ec]">
@@ -401,6 +456,120 @@ export default function SettingsPage() {
                   className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white"
                 >
                   Simpan Role Group
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Modal Tambah Anggota Tim */}
+      {showNewMember && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-new-member"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="modal-new-member" className="text-lg font-bold text-[#132a23]">
+                Tambah Akun Anggota Tim
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowNewMember(false)}
+                aria-label="Tutup dialog"
+                className="p-2 rounded-lg text-[#52605b] hover:bg-[#f6f7f5]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateMember} className="space-y-4">
+              <div>
+                <label htmlFor="new-member-name" className="block text-xs font-semibold mb-1">
+                  Nama Lengkap
+                </label>
+                <input
+                  id="new-member-name"
+                  type="text"
+                  required
+                  placeholder="Contoh: Budi Santoso"
+                  value={memberName}
+                  onChange={(e) => setMemberName(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="new-member-email" className="block text-xs font-semibold mb-1">
+                  Email Login
+                </label>
+                <input
+                  id="new-member-email"
+                  type="email"
+                  required
+                  placeholder="budi@perusahaan.com"
+                  value={memberEmail}
+                  onChange={(e) => setMemberEmail(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="new-member-pass" className="block text-xs font-semibold mb-1">
+                  Kata Sandi Awal (min. 6 karakter)
+                </label>
+                <input
+                  id="new-member-pass"
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Berikan kata sandi ini ke anggota tim"
+                  value={memberPassword}
+                  onChange={(e) => setMemberPassword(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="new-member-role" className="block text-xs font-semibold mb-1">
+                  Role Group
+                </label>
+                <select
+                  id="new-member-role"
+                  value={memberRoleId}
+                  onChange={(e) => setMemberRoleId(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                >
+                  {state.roleGroups.map((rg) => (
+                    <option key={rg.id} value={rg.id}>
+                      {rg.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {memberError && (
+                <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-800">
+                  {memberError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewMember(false)}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-[#52605b]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={memberLoading}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white disabled:opacity-60"
+                >
+                  {memberLoading ? "Membuat Akun..." : "Buat Akun Tim"}
                 </button>
               </div>
             </form>

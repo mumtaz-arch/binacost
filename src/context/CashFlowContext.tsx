@@ -64,6 +64,12 @@ interface CashFlowContextValue {
   ) => Promise<void>;
   deleteRoleGroup: (roleGroupId: string) => Promise<void>;
   assignMemberRole: (memberId: string, roleGroupId: string) => Promise<void>;
+  addTeamMember: (payload: {
+    fullName: string;
+    email: string;
+    password: string;
+    roleGroupId: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   seedSampleProjectToCloud: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshCloudData: () => Promise<void>;
@@ -883,6 +889,55 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
     showToast("Role anggota tim diperbarui");
   };
 
+  const addTeamMember = async (payload: {
+    fullName: string;
+    email: string;
+    password: string;
+    roleGroupId: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (!supabase) return { ok: false, error: "Koneksi Supabase belum siap." };
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) return { ok: false, error: "Sesi login habis, silakan masuk ulang." };
+
+      const res = await fetch("/api/team/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as { member?: TeamMember; error?: string };
+      if (!res.ok || !json.member) {
+        return { ok: false, error: json.error ?? "Gagal menambah anggota tim." };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        teamMembers: [...prev.teamMembers, json.member!],
+      }));
+      showToast(`Akun tim "${json.member.fullName}" berhasil dibuat`);
+      return { ok: true };
+    }
+
+    // Preview mode fallback
+    const demoMember: TeamMember = {
+      id: `usr-${Date.now()}`,
+      fullName: payload.fullName.trim(),
+      email: payload.email.trim().toLowerCase(),
+      roleGroupId: payload.roleGroupId,
+    };
+    setState((prev) => ({
+      ...prev,
+      teamMembers: [...prev.teamMembers, demoMember],
+    }));
+    showToast(`Anggota tim "${demoMember.fullName}" ditambahkan (mode preview)`);
+    return { ok: true };
+  };
+
   const seedSampleProjectToCloud = async () => {
     if (!auth.isAuthenticated || !auth.company) return;
     const sample = SEED_STATE.projects[0];
@@ -947,6 +1002,7 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
         updateRoleGroupPermission,
         deleteRoleGroup,
         assignMemberRole,
+        addTeamMember,
         seedSampleProjectToCloud,
         signOut,
         refreshCloudData: loadCloudWorkspace,
