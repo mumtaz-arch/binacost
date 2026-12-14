@@ -14,6 +14,7 @@ import {
   ReceiptText,
   RotateCcw,
   ShieldCheck,
+  ShieldEllipsis,
   Wallet,
   X,
 } from "lucide-react";
@@ -83,6 +84,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       mobileLabel: "Setelan",
       icon: ShieldCheck,
       visible: true,
+    },
+    {
+      href: "/super-admin",
+      label: "Super Admin",
+      mobileLabel: "Admin",
+      icon: ShieldEllipsis,
+      visible: auth.isAuthenticated && auth.email?.toLowerCase() === "mumtaz.ntt@gmail.com",
     },
   ].filter((item) => item.visible);
 
