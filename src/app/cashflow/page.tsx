@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ArrowDownLeft, Plus, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, Pencil, Plus, Trash2, Wallet, X } from "lucide-react";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { formatIDR } from "@/lib/calculations";
+import { CashInflow, SubconContract } from "@/types/costcontrol";
 
 export default function CashflowSubconPage() {
   const {
@@ -11,8 +12,12 @@ export default function CashflowSubconPage() {
     activeMetrics,
     permissions,
     addInflow,
+    updateInflow,
+    deleteInflow,
     recordSubconPayment,
     addSubconContract,
+    updateSubconContract,
+    deleteSubconContract,
   } = useCashFlow();
   const project = activeMetrics?.project;
 
@@ -31,23 +36,28 @@ export default function CashflowSubconPage() {
     [state.subcons, project]
   );
 
-  // Inflow modal
+  // Inflow add/edit modal
   const [showInflowModal, setShowInflowModal] = useState(false);
+  const [editingInflow, setEditingInflow] = useState<CashInflow | null>(null);
   const [inflowSource, setInflowSource] = useState<"klien" | "investor">("klien");
   const [inflowDesc, setInflowDesc] = useState("");
   const [inflowAmount, setInflowAmount] = useState("");
   const [inflowDate, setInflowDate] = useState(new Date().toISOString().slice(0, 10));
+  const [deleteInflowTarget, setDeleteInflowTarget] = useState<CashInflow | null>(null);
 
   // Subcon payment modal
   const [paySubconId, setPaySubconId] = useState<string | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
 
-  // New Subcon modal
+  // Subcon add/edit modal
   const [showSubconModal, setShowSubconModal] = useState(false);
+  const [editingSubcon, setEditingSubcon] = useState<SubconContract | null>(null);
   const [subName, setSubName] = useState("");
   const [subScope, setSubScope] = useState("");
   const [subValue, setSubValue] = useState("");
+  const [subPaid, setSubPaid] = useState("0");
+  const [deleteSubconTarget, setDeleteSubconTarget] = useState<SubconContract | null>(null);
 
   if (!activeMetrics || !project) {
     return (
@@ -67,48 +77,102 @@ export default function CashflowSubconPage() {
 
   const activeSubconForPay = projectSubcons.find((s) => s.id === paySubconId);
 
-  const handleAddInflow = (e: React.FormEvent) => {
+  const openAddInflow = () => {
+    setEditingInflow(null);
+    setInflowSource("klien");
+    setInflowDesc("");
+    setInflowAmount("");
+    setInflowDate(new Date().toISOString().slice(0, 10));
+    setShowInflowModal(true);
+  };
+
+  const openEditInflow = (inf: CashInflow) => {
+    setEditingInflow(inf);
+    setInflowSource(inf.source);
+    setInflowDesc(inf.description);
+    setInflowAmount(String(inf.amount));
+    setInflowDate(inf.date);
+    setShowInflowModal(true);
+  };
+
+  const handleSaveInflow = async (e: React.FormEvent) => {
     e.preventDefault();
     const val = Number(inflowAmount.replace(/[^0-9]/g, ""));
     if (!inflowDesc.trim() || !val || val <= 0) return;
-    addInflow({
-      projectId: project.id,
-      date: inflowDate,
-      source: inflowSource,
-      description: inflowDesc.trim(),
-      amount: val,
-    });
-    setInflowDesc("");
-    setInflowAmount("");
+
+    if (editingInflow) {
+      await updateInflow(editingInflow.id, {
+        date: inflowDate,
+        source: inflowSource,
+        description: inflowDesc.trim(),
+        amount: val,
+      });
+    } else {
+      await addInflow({
+        projectId: project.id,
+        date: inflowDate,
+        source: inflowSource,
+        description: inflowDesc.trim(),
+        amount: val,
+      });
+    }
     setShowInflowModal(false);
+    setEditingInflow(null);
   };
 
-  const handlePaySubcon = (e: React.FormEvent) => {
+  const handlePaySubcon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!paySubconId) return;
     const val = Number(payAmount.replace(/[^0-9]/g, ""));
     if (!val || val <= 0) return;
-    recordSubconPayment(paySubconId, val, payDate);
+    await recordSubconPayment(paySubconId, val, payDate);
     setPayAmount("");
     setPaySubconId(null);
   };
 
-  const handleAddSubcon = (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = Number(subValue.replace(/[^0-9]/g, ""));
-    if (!subName.trim() || !subScope.trim() || !val || val <= 0) return;
-    addSubconContract({
-      projectId: project.id,
-      name: subName.trim(),
-      scope: subScope.trim(),
-      contractValue: val,
-      paidAmount: 0,
-      lastPaymentDate: new Date().toISOString().slice(0, 10),
-    });
+  const openAddSubcon = () => {
+    setEditingSubcon(null);
     setSubName("");
     setSubScope("");
     setSubValue("");
+    setSubPaid("0");
+    setShowSubconModal(true);
+  };
+
+  const openEditSubcon = (sub: SubconContract) => {
+    setEditingSubcon(sub);
+    setSubName(sub.name);
+    setSubScope(sub.scope);
+    setSubValue(String(sub.contractValue));
+    setSubPaid(String(sub.paidAmount));
+    setShowSubconModal(true);
+  };
+
+  const handleSaveSubcon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = Number(subValue.replace(/[^0-9]/g, ""));
+    const paid = Number(subPaid.replace(/[^0-9]/g, "")) || 0;
+    if (!subName.trim() || !subScope.trim() || !val || val <= 0) return;
+
+    if (editingSubcon) {
+      await updateSubconContract(editingSubcon.id, {
+        name: subName.trim(),
+        scope: subScope.trim(),
+        contractValue: val,
+        paidAmount: paid,
+      });
+    } else {
+      await addSubconContract({
+        projectId: project.id,
+        name: subName.trim(),
+        scope: subScope.trim(),
+        contractValue: val,
+        paidAmount: Math.min(val, paid),
+        lastPaymentDate: new Date().toISOString().slice(0, 10),
+      });
+    }
     setShowSubconModal(false);
+    setEditingSubcon(null);
   };
 
   return (
@@ -123,24 +187,26 @@ export default function CashflowSubconPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowInflowModal(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d625c] min-h-[44px]"
-          >
-            <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
-            Catat Dana Masuk
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowSubconModal(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#d6dbd4] px-3.5 py-2.5 text-sm font-semibold text-[#132a23] hover:bg-[#f6f7f5] min-h-[44px]"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Tambah Subkon
-          </button>
-        </div>
+        {permissions.canManageCashSubcon && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openAddInflow}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d625c] min-h-[44px]"
+            >
+              <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+              Catat Dana Masuk
+            </button>
+            <button
+              type="button"
+              onClick={openAddSubcon}
+              className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#d6dbd4] px-3.5 py-2.5 text-sm font-semibold text-[#132a23] hover:bg-[#f6f7f5] min-h-[44px]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Tambah Subkon
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Rekap Kas 4 Cards */}
@@ -199,7 +265,9 @@ export default function CashflowSubconPage() {
                 <th className="py-3 px-4 text-right">Sudah Dibayar</th>
                 <th className="py-3 px-4 text-right">Sisa Kewajiban</th>
                 <th className="py-3 px-4 w-32">Progres Bayar</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
+                {permissions.canManageCashSubcon && (
+                  <th className="py-3 px-4 text-right">Aksi</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eef0ec] text-sm">
@@ -235,22 +303,44 @@ export default function CashflowSubconPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-right">
-                      {sisa > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPaySubconId(sub.id);
-                            setPayAmount(String(Math.min(sisa, 15_000_000)));
-                          }}
-                          className="rounded-lg border border-[#d6dbd4] px-3 py-1.5 text-xs font-semibold text-[#132a23] hover:bg-[#132a23] hover:text-white transition-colors"
-                        >
-                          Bayar Termin
-                        </button>
-                      ) : (
-                        <span className="text-xs font-semibold text-emerald-700">Lunas</span>
-                      )}
-                    </td>
+                    {permissions.canManageCashSubcon && (
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {sisa > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaySubconId(sub.id);
+                                setPayAmount(String(Math.min(sisa, 15_000_000)));
+                              }}
+                              className="rounded-lg border border-[#d6dbd4] px-2.5 py-1.5 text-xs font-semibold text-[#132a23] hover:bg-[#132a23] hover:text-white transition-colors"
+                            >
+                              Bayar
+                            </button>
+                          ) : (
+                            <span className="text-xs font-semibold text-emerald-700 mr-1">
+                              Lunas
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openEditSubcon(sub)}
+                            aria-label={`Edit subkon ${sub.name}`}
+                            className="p-1.5 rounded-lg text-[#52605b] hover:bg-[#eef0ec]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteSubconTarget(sub)}
+                            aria-label={`Hapus subkon ${sub.name}`}
+                            className="p-1.5 rounded-lg text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })}
@@ -274,6 +364,9 @@ export default function CashflowSubconPage() {
                 <th className="py-3 px-4">Sumber</th>
                 <th className="py-3 px-4">Keterangan</th>
                 <th className="py-3 px-4 text-right">Nominal</th>
+                {permissions.canManageCashSubcon && (
+                  <th className="py-3 px-4 text-right">Aksi</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eef0ec] text-sm">
@@ -295,6 +388,28 @@ export default function CashflowSubconPage() {
                   <td className="py-3 px-4 text-right tabular-nums font-bold text-emerald-700">
                     +{formatIDR(inf.amount)}
                   </td>
+                  {permissions.canManageCashSubcon && (
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditInflow(inf)}
+                          aria-label={`Edit dana masuk ${inf.description}`}
+                          className="p-1.5 rounded-lg text-[#52605b] hover:bg-[#eef0ec]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteInflowTarget(inf)}
+                          aria-label={`Hapus dana masuk ${inf.description}`}
+                          className="p-1.5 rounded-lg text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -302,7 +417,7 @@ export default function CashflowSubconPage() {
         </div>
       </section>
 
-      {/* Modal Catat Dana Masuk */}
+      {/* Modal Tambah / Edit Dana Masuk */}
       {showInflowModal && (
         <div
           className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
@@ -313,7 +428,7 @@ export default function CashflowSubconPage() {
           <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 id="modal-inflow" className="text-lg font-bold text-[#132a23]">
-                Catat Dana Masuk
+                {editingInflow ? "Edit Dana Masuk" : "Catat Dana Masuk"}
               </h2>
               <button
                 type="button"
@@ -324,7 +439,7 @@ export default function CashflowSubconPage() {
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <form onSubmit={handleAddInflow} className="space-y-4">
+            <form onSubmit={handleSaveInflow} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="inf-src" className="block text-xs font-semibold mb-1">
@@ -394,7 +509,7 @@ export default function CashflowSubconPage() {
                   type="submit"
                   className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white"
                 >
-                  Simpan Dana Masuk
+                  {editingInflow ? "Simpan Perubahan" : "Simpan Dana Masuk"}
                 </button>
               </div>
             </form>
@@ -478,7 +593,7 @@ export default function CashflowSubconPage() {
         </div>
       )}
 
-      {/* Modal Tambah Subkon */}
+      {/* Modal Tambah / Edit Subkon */}
       {showSubconModal && (
         <div
           className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
@@ -489,7 +604,7 @@ export default function CashflowSubconPage() {
           <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 id="modal-new-subcon" className="text-lg font-bold text-[#132a23]">
-                Tambah Kontrak Subkon / Mandor
+                {editingSubcon ? "Edit Kontrak Subkon / Mandor" : "Tambah Kontrak Subkon / Mandor"}
               </h2>
               <button
                 type="button"
@@ -500,7 +615,7 @@ export default function CashflowSubconPage() {
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <form onSubmit={handleAddSubcon} className="space-y-4">
+            <form onSubmit={handleSaveSubcon} className="space-y-4">
               <div>
                 <label htmlFor="new-sub-name" className="block text-xs font-semibold mb-1">
                   Nama Mandor / Subkontraktor
@@ -529,20 +644,37 @@ export default function CashflowSubconPage() {
                   className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
                 />
               </div>
-              <div>
-                <label htmlFor="new-sub-val" className="block text-xs font-semibold mb-1">
-                  Nilai Kontrak (Rp)
-                </label>
-                <input
-                  id="new-sub-val"
-                  type="number"
-                  min={100000}
-                  required
-                  placeholder="75000000"
-                  value={subValue}
-                  onChange={(e) => setSubValue(e.target.value)}
-                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm tabular-nums"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="new-sub-val" className="block text-xs font-semibold mb-1">
+                    Nilai Kontrak (Rp)
+                  </label>
+                  <input
+                    id="new-sub-val"
+                    type="number"
+                    min={100000}
+                    required
+                    placeholder="75000000"
+                    value={subValue}
+                    onChange={(e) => setSubValue(e.target.value)}
+                    className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm tabular-nums"
+                  />
+                </div>
+                {editingSubcon && (
+                  <div>
+                    <label htmlFor="new-sub-paid" className="block text-xs font-semibold mb-1">
+                      Sudah Dibayar (Rp)
+                    </label>
+                    <input
+                      id="new-sub-paid"
+                      type="number"
+                      min={0}
+                      value={subPaid}
+                      onChange={(e) => setSubPaid(e.target.value)}
+                      className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm tabular-nums"
+                    />
+                  </div>
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -556,10 +688,80 @@ export default function CashflowSubconPage() {
                   type="submit"
                   className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white"
                 >
-                  Simpan Kontrak
+                  {editingSubcon ? "Simpan Perubahan" : "Simpan Kontrak"}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmations */}
+      {deleteInflowTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-sm w-full p-6 shadow-xl space-y-4">
+            <h2 className="text-base font-bold text-[#132a23]">Hapus Dana Masuk Ini?</h2>
+            <p className="text-xs text-[#52605b]">
+              <span className="font-semibold text-[#132a23]">{deleteInflowTarget.description}</span> (
+              {formatIDR(deleteInflowTarget.amount)}) akan dihapus dan saldo kas otomatis dihitung ulang.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteInflowTarget(null)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-[#52605b]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await deleteInflow(deleteInflowTarget.id);
+                  setDeleteInflowTarget(null);
+                }}
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-red-600 text-white"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteSubconTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-sm w-full p-6 shadow-xl space-y-4">
+            <h2 className="text-base font-bold text-[#132a23]">Hapus Kontrak Subkon Ini?</h2>
+            <p className="text-xs text-[#52605b]">
+              Kontrak <span className="font-semibold text-[#132a23]">{deleteSubconTarget.name}</span> akan dihapus dan total sisa kewajiban subkon otomatis dihitung ulang.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteSubconTarget(null)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-[#52605b]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await deleteSubconContract(deleteSubconTarget.id);
+                  setDeleteSubconTarget(null);
+                }}
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-red-600 text-white"
+              >
+                Ya, Hapus
+              </button>
+            </div>
           </div>
         </div>
       )}

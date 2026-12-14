@@ -1,22 +1,53 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { FileSpreadsheet, Plus, Search, Upload, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { formatIDR } from "@/lib/calculations";
-import { COST_CATEGORIES, CostCategoryKey } from "@/types/costcontrol";
+import {
+  downloadUniformExcelTemplate,
+  ParsedExpenseRow,
+  parseExpenseWorkbook,
+} from "@/lib/excelTemplate";
+import { COST_CATEGORIES, CostCategoryKey, ExpenseEntry } from "@/types/costcontrol";
 
 export default function ExpensesPage() {
-  const { state, activeMetrics, activeRoleGroup, permissions, addExpense, bulkImportExpenses } =
-    useCashFlow();
+  const {
+    state,
+    activeMetrics,
+    activeRoleGroup,
+    permissions,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+    bulkImportExpenses,
+  } = useCashFlow();
   const project = activeMetrics?.project;
 
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<string>("all");
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<ExpenseEntry | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ExpenseEntry | null>(null);
 
-  // Add Expense Form state
+  // Import Excel state (Q2)
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [parsedRows, setParsedRows] = useState<ParsedExpenseRow[]>([]);
+  const [importFileName, setImportFileName] = useState("");
+  const [importError, setImportError] = useState("");
+
+  // Add/Edit Expense Form state
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [category, setCategory] = useState<CostCategoryKey>("material_bangunan");
   const [description, setDescription] = useState("");
@@ -51,7 +82,29 @@ export default function ExpensesPage() {
 
   const filteredTotal = projectExpenses.reduce((sum, e) => sum + e.amount, 0);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const openAddModal = () => {
+    setEditingExpense(null);
+    setDate(new Date().toISOString().slice(0, 10));
+    setCategory("material_bangunan");
+    setDescription("");
+    setVendor("");
+    setAmount("");
+    setFormError("");
+    setShowAddModal(true);
+  };
+
+  const openEditModal = (exp: ExpenseEntry) => {
+    setEditingExpense(exp);
+    setDate(exp.date);
+    setCategory(exp.category);
+    setDescription(exp.description);
+    setVendor(exp.vendor);
+    setAmount(String(exp.amount));
+    setFormError("");
+    setShowAddModal(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numeric = Number(amount.replace(/[^0-9]/g, ""));
     if (!description.trim() || !numeric || numeric <= 0) {
@@ -60,27 +113,82 @@ export default function ExpensesPage() {
     }
 
     const meta = COST_CATEGORIES.find((c) => c.key === category)!;
-    addExpense({
-      projectId: project.id,
-      date,
-      code: meta.excelCode,
-      description: description.trim(),
-      category,
-      amount: numeric,
-      vendor: vendor.trim() || "Kas Lapangan",
-      createdBy: activeRoleGroup.name,
-    });
+    if (editingExpense) {
+      await updateExpense(editingExpense.id, {
+        date,
+        code: meta.excelCode,
+        description: description.trim(),
+        category,
+        amount: numeric,
+        vendor: vendor.trim() || "Kas Lapangan",
+      });
+    } else {
+      await addExpense({
+        projectId: project.id,
+        date,
+        code: meta.excelCode,
+        description: description.trim(),
+        category,
+        amount: numeric,
+        vendor: vendor.trim() || "Kas Lapangan",
+        createdBy: activeRoleGroup.name,
+      });
+    }
 
-    setDescription("");
-    setVendor("");
-    setAmount("");
-    setFormError("");
     setShowAddModal(false);
+    setEditingExpense(null);
   };
 
-  const handleSimulateExcelImport = () => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    await deleteExpense(deleteTarget.id);
+    setDeleteTarget(null);
+  };
+
+  const handleWorkbookUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportError("");
+    setImportFileName(file.name);
+    try {
+      const rows = await parseExpenseWorkbook(file);
+      if (rows.length === 0) {
+        setImportError("File tidak memiliki baris data pengeluaran (hanya header/kosong).");
+        setParsedRows([]);
+        return;
+      }
+      setParsedRows(rows);
+    } catch {
+      setImportError("File tidak dapat dibaca. Pastikan formatnya .xlsx atau .csv sesuai template.");
+      setParsedRows([]);
+    }
+  };
+
+  const validImportRows = parsedRows.filter((r) => !r.error);
+  const errorImportRows = parsedRows.filter((r) => Boolean(r.error));
+
+  const handleCommitImport = async () => {
+    if (validImportRows.length === 0) return;
+    await bulkImportExpenses(
+      validImportRows.map((r) => ({
+        projectId: project.id,
+        date: r.date,
+        code: r.code,
+        description: r.description,
+        category: r.category,
+        amount: r.amount,
+        vendor: r.vendor,
+        createdBy: "Import Excel",
+      }))
+    );
+    setParsedRows([]);
+    setImportFileName("");
+    setShowImportModal(false);
+  };
+
+  const handleSimulateExcelImport = async () => {
     const today = new Date().toISOString().slice(0, 10);
-    bulkImportExpenses([
+    await bulkImportExpenses([
       {
         projectId: project.id,
         date: today,
@@ -115,46 +223,6 @@ export default function ExpensesPage() {
     setShowImportModal(false);
   };
 
-  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result ?? "");
-      const lines = text
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-      const parsed: Parameters<typeof bulkImportExpenses>[0] = [];
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(",").map((c) => c.trim());
-        if (cols.length < 4) continue;
-        const [tgl, uraian, kode, nominalStr, vend] = cols;
-        const val = Number(nominalStr.replace(/[^0-9]/g, ""));
-        if (!uraian || !val) continue;
-        const matched =
-          COST_CATEGORIES.find(
-            (c) => c.excelCode.toLowerCase() === kode.toLowerCase()
-          ) ?? COST_CATEGORIES[4];
-        parsed.push({
-          projectId: project.id,
-          date: tgl || new Date().toISOString().slice(0, 10),
-          code: matched.excelCode,
-          description: uraian,
-          category: matched.key,
-          amount: val,
-          vendor: vend || "Import CSV",
-          createdBy: "Import Excel",
-        });
-      }
-      if (parsed.length > 0) {
-        bulkImportExpenses(parsed);
-        setShowImportModal(false);
-      }
-    };
-    reader.readAsText(file);
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -163,7 +231,7 @@ export default function ExpensesPage() {
             Buku Pengeluaran Harian
           </h1>
           <p className="text-sm text-[#52605b] mt-1">
-            Setiap pengeluaran yang dicatat langsung memotong sisa RAP di pos biaya terkait untuk {project.name}.
+            Setiap perubahan pengeluaran langsung menghitung ulang realisasi pos biaya dan saldo kas {project.name}.
           </p>
         </div>
 
@@ -171,17 +239,22 @@ export default function ExpensesPage() {
           {permissions.canImportExcel && (
             <button
               type="button"
-              onClick={() => setShowImportModal(true)}
+              onClick={() => {
+                setParsedRows([]);
+                setImportFileName("");
+                setImportError("");
+                setShowImportModal(true);
+              }}
               className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#d6dbd4] px-3.5 py-2.5 text-sm font-semibold text-[#132a23] hover:bg-[#f6f7f5] min-h-[44px]"
             >
               <FileSpreadsheet className="h-4 w-4 text-[#0f766e]" aria-hidden="true" />
-              Import Template Excel
+              Import Excel (.xlsx)
             </button>
           )}
           {permissions.canInputExpense && (
             <button
               type="button"
-              onClick={() => setShowAddModal(true)}
+              onClick={openAddModal}
               className="inline-flex items-center gap-2 rounded-lg bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d625c] min-h-[44px]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -254,6 +327,9 @@ export default function ExpensesPage() {
                   <th className="py-3 px-4">Uraian Pengeluaran</th>
                   <th className="py-3 px-4">Vendor / Penerima</th>
                   <th className="py-3 px-4 text-right">Jumlah</th>
+                  {permissions.canInputExpense && (
+                    <th className="py-3 px-4 text-right">Aksi</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#eef0ec] text-sm">
@@ -277,6 +353,28 @@ export default function ExpensesPage() {
                       <td className="py-3 px-4 text-right tabular-nums font-bold text-[#132a23] whitespace-nowrap">
                         {formatIDR(exp.amount)}
                       </td>
+                      {permissions.canInputExpense && (
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(exp)}
+                              aria-label={`Edit pengeluaran ${exp.description}`}
+                              className="p-1.5 rounded-lg text-[#52605b] hover:bg-[#eef0ec] hover:text-[#132a23]"
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(exp)}
+                              aria-label={`Hapus pengeluaran ${exp.description}`}
+                              className="p-1.5 rounded-lg text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -286,7 +384,7 @@ export default function ExpensesPage() {
         )}
       </section>
 
-      {/* Add Expense Modal */}
+      {/* Add / Edit Expense Modal */}
       {showAddModal && (
         <div
           className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
@@ -297,7 +395,7 @@ export default function ExpensesPage() {
           <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 id="modal-add-expense" className="text-lg font-bold text-[#132a23]">
-                Catat Pengeluaran Harian
+                {editingExpense ? "Edit Pengeluaran Harian" : "Catat Pengeluaran Harian"}
               </h2>
               <button
                 type="button"
@@ -406,7 +504,7 @@ export default function ExpensesPage() {
                   type="submit"
                   className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white hover:bg-[#0d625c]"
                 >
-                  Simpan Pengeluaran
+                  {editingExpense ? "Simpan Perubahan" : "Simpan Pengeluaran"}
                 </button>
               </div>
             </form>
@@ -414,7 +512,43 @@ export default function ExpensesPage() {
         </div>
       )}
 
-      {/* Import Excel Modal */}
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-del-expense"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-sm w-full p-6 shadow-xl space-y-4">
+            <h2 id="modal-del-expense" className="text-base font-bold text-[#132a23]">
+              Hapus Pengeluaran Ini?
+            </h2>
+            <p className="text-xs text-[#52605b]">
+              <span className="font-semibold text-[#132a23]">{deleteTarget.description}</span> (
+              {formatIDR(deleteTarget.amount)}) akan dihapus. Total realisasi pos biaya dan saldo kas akan otomatis dihitung ulang.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-[#52605b] hover:bg-[#f6f7f5]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import Excel (.xlsx / .csv) Validated Modal (Q2) */}
       {showImportModal && (
         <div
           className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
@@ -422,10 +556,10 @@ export default function ExpensesPage() {
           aria-modal="true"
           aria-labelledby="modal-import-excel"
         >
-          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl space-y-4">
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 id="modal-import-excel" className="text-lg font-bold text-[#132a23]">
-                Import Template Excel Seragam
+                Import Template Excel Seragam (.xlsx / .csv)
               </h2>
               <button
                 type="button"
@@ -437,39 +571,123 @@ export default function ExpensesPage() {
               </button>
             </div>
 
-            <p className="text-xs text-[#52605b]">
-              Unggah file CSV dengan kolom: <code className="font-semibold">Tanggal, Uraian, Kode (UK-01..OH-02), Nominal, Vendor</code>. Atau coba simulasi impor langsung 3 baris data contoh.
-            </p>
+            <div className="rounded-lg bg-[#f6f7f5] border border-[#e4e7e2] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[#52605b]">
+                Gunakan template seragam dengan 8 kode pos biaya (<code className="font-semibold text-[#132a23]">UK-01..OH-02</code>) agar validasi otomatis tanpa salah kolom.
+              </div>
+              <button
+                type="button"
+                onClick={() => downloadUniformExcelTemplate(project.code)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#d6dbd4] px-3 py-2 text-xs font-semibold text-[#132a23] hover:bg-emerald-50 shrink-0"
+              >
+                <Download className="h-3.5 w-3.5 text-[#0f766e]" aria-hidden="true" />
+                Download Template .xlsx
+              </button>
+            </div>
 
             <label className="flex flex-col items-center justify-center border-2 border-dashed border-[#cbd5e1] rounded-xl p-6 text-center hover:border-[#0f766e] hover:bg-[#f6f7f5] transition-colors">
               <Upload className="h-6 w-6 text-[#0f766e] mb-2" aria-hidden="true" />
               <span className="text-sm font-semibold text-[#132a23]">
-                Pilih File CSV Template
+                {importFileName ? `File dipilih: ${importFileName}` : "Pilih File Excel (.xlsx) atau CSV"}
               </span>
-              <span className="text-xs text-[#52605b] mt-0.5">Format .csv (UTF-8)</span>
+              <span className="text-xs text-[#52605b] mt-0.5">
+                Sistem akan memeriksa error setiap baris sebelum disimpan
+              </span>
               <input
                 type="file"
-                accept=".csv,text/csv"
-                onChange={handleCsvUpload}
+                accept=".xlsx,.xls,.csv,text/csv"
+                onChange={handleWorkbookUpload}
                 className="sr-only"
               />
             </label>
 
-            <div className="pt-2 border-t border-[#eef0ec] flex flex-col gap-2">
+            {importError && (
+              <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-800">
+                {importError}
+              </div>
+            )}
+
+            {/* Validation Preview Table */}
+            {parsedRows.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                  <span className="text-emerald-700 inline-flex items-center gap-1">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    {validImportRows.length} baris valid siap disimpan
+                  </span>
+                  {errorImportRows.length > 0 && (
+                    <span className="text-red-700 inline-flex items-center gap-1">
+                      <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                      {errorImportRows.length} baris bermasalah (akan dilewati)
+                    </span>
+                  )}
+                </div>
+
+                <div className="max-h-56 overflow-y-auto rounded-lg border border-[#e4e7e2]">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-[#f9faf8] sticky top-0 border-b border-[#e4e7e2]">
+                      <tr>
+                        <th className="py-2 px-2.5">Baris</th>
+                        <th className="py-2 px-2.5">Tanggal</th>
+                        <th className="py-2 px-2.5">Pos</th>
+                        <th className="py-2 px-2.5">Uraian</th>
+                        <th className="py-2 px-2.5 text-right">Nominal</th>
+                        <th className="py-2 px-2.5">Validasi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#eef0ec]">
+                      {parsedRows.map((row) => (
+                        <tr
+                          key={row.rowNumber}
+                          className={row.error ? "bg-red-50/70" : "bg-white"}
+                        >
+                          <td className="py-2 px-2.5 tabular-nums">{row.rowNumber}</td>
+                          <td className="py-2 px-2.5 tabular-nums whitespace-nowrap">{row.date}</td>
+                          <td className="py-2 px-2.5 whitespace-nowrap">{row.code}</td>
+                          <td className="py-2 px-2.5">{row.description}</td>
+                          <td className="py-2 px-2.5 text-right tabular-nums">
+                            {formatIDR(row.amount)}
+                          </td>
+                          <td className="py-2 px-2.5">
+                            {row.error ? (
+                              <span className="text-red-700 font-semibold">{row.error}</span>
+                            ) : (
+                              <span className="text-emerald-700 font-semibold">Valid</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-[#eef0ec] flex flex-col sm:flex-row justify-between gap-2">
               <button
                 type="button"
                 onClick={handleSimulateExcelImport}
-                className="w-full py-2.5 px-4 rounded-lg bg-[#132a23] text-white text-sm font-semibold hover:bg-[#1d3f35]"
+                className="py-2 px-3.5 rounded-lg border border-[#d6dbd4] text-xs font-semibold text-[#132a23] hover:bg-[#f6f7f5]"
               >
-                Simulasi Import 3 Baris Data Contoh
+                Simulasi Import 3 Baris Contoh
               </button>
-              <button
-                type="button"
-                onClick={() => setShowImportModal(false)}
-                className="w-full py-2 px-4 rounded-lg text-xs font-semibold text-[#52605b] hover:bg-[#f6f7f5]"
-              >
-                Tutup
-              </button>
+              <div className="flex gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowImportModal(false)}
+                  className="py-2 px-4 rounded-lg text-xs font-semibold text-[#52605b] hover:bg-[#f6f7f5]"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  disabled={validImportRows.length === 0}
+                  onClick={handleCommitImport}
+                  className="py-2 px-4 rounded-lg bg-[#0f766e] text-white text-xs font-semibold hover:bg-[#0d625c] disabled:opacity-50"
+                >
+                  Simpan {validImportRows.length} Baris Valid
+                </button>
+              </div>
             </div>
           </div>
         </div>
