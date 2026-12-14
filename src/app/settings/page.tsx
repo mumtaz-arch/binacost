@@ -1,0 +1,412 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  CheckCircle2,
+  LogIn,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+import { useCashFlow } from "@/context/CashFlowContext";
+import { RolePermissions } from "@/types/costcontrol";
+
+const PERMISSION_META: { key: keyof RolePermissions; label: string }[] = [
+  { key: "canViewMargin", label: "Lihat Margin & SPK" },
+  { key: "canEditSpkRap", label: "Ubah SPK & Target RAP" },
+  { key: "canInputExpense", label: "Catat Pengeluaran" },
+  { key: "canImportExcel", label: "Import Excel" },
+  { key: "canInputProgress", label: "Update Progres Fisik" },
+  { key: "canManageCashSubcon", label: "Kelola Kas & Subkon" },
+  { key: "canManageTeam", label: "Kelola Tim & Role" },
+];
+
+const SECURITY_ITEMS = [
+  {
+    name: "HSTS (Strict-Transport-Security)",
+    status: "Aktif di HTTP Header",
+    detail: "max-age=63072000; includeSubDomains; preload",
+  },
+  {
+    name: "X-Frame-Options",
+    status: "Aktif di HTTP Header",
+    detail: "DENY (mencegah serangan clickjacking / iframe tidak sah)",
+  },
+  {
+    name: "Content-Security-Policy (CSP)",
+    status: "Aktif di HTTP Header",
+    detail: "Membatasi sumber script, style, gambar, koneksi Supabase, dan frame-ancestors 'none'",
+  },
+  {
+    name: "DNSSEC",
+    status: "Siap di Level Domain",
+    detail: "Diaktifkan di registrar/Cloudflare saat pemasangan domain kustom",
+  },
+];
+
+export default function SettingsPage() {
+  const {
+    state,
+    auth,
+    activeRoleGroup,
+    permissions,
+    setActiveRoleGroupId,
+    createRoleGroup,
+    updateRoleGroupPermission,
+    deleteRoleGroup,
+    assignMemberRole,
+    resetDemoData,
+  } = useCashFlow();
+
+  const [showNewRole, setShowNewRole] = useState(false);
+  const [roleName, setRoleName] = useState("");
+  const [newPerms, setNewPerms] = useState<RolePermissions>({
+    canViewMargin: false,
+    canEditSpkRap: false,
+    canInputExpense: true,
+    canImportExcel: false,
+    canInputProgress: true,
+    canManageCashSubcon: false,
+    canManageTeam: false,
+  });
+
+  const handleCreateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!roleName.trim()) return;
+    await createRoleGroup(roleName.trim(), newPerms);
+    setRoleName("");
+    setShowNewRole(false);
+  };
+
+  return (
+    <div className="space-y-6 max-w-5xl">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#132a23]">
+            Pengaturan Workspace, Role Group & Keamanan
+          </h1>
+          <p className="text-sm text-[#52605b] mt-1">
+            Atur 3 role default (Owner, Admin Proyek, Site Manager) atau buat role group tambahan sesuai struktur tim Anda.
+          </p>
+        </div>
+
+        {!auth.isAuthenticated && (
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d625c] min-h-[44px] self-start sm:self-auto"
+          >
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+            Masuk / Daftar Pilot 30 Hari
+          </Link>
+        )}
+      </div>
+
+      {/* Workspace & Subscription Status */}
+      <section className="rounded-xl bg-[#132a23] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="text-xs font-semibold text-emerald-300">
+            {auth.isAuthenticated ? "Workspace Cloud Multi-Tenant" : "Mode Preview Lokal"}
+          </div>
+          <div className="text-lg font-bold mt-0.5">
+            {auth.isAuthenticated && auth.company
+              ? auth.company.name
+              : "Preview Demo CashFlow (Belum Login)"}
+          </div>
+          <p className="text-xs text-emerald-100/80 mt-1">
+            {auth.isAuthenticated
+              ? auth.company?.planStatus === "active"
+                ? "Paket langganan aktif. Seluruh data tersimpan di database cloud terisolasi."
+                : `Masa uji coba pilot tersisa ${auth.trialDaysLeft ?? 30} hari. Setelah pilot berakhir, data tetap dapat diekspor.`
+              : "Daftar akun pilot gratis 30 hari untuk menyimpan data proyek nyata ke cloud Supabase secara terpisah."}
+          </p>
+        </div>
+        <div className="shrink-0">
+          <span className="inline-flex items-center rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+            Role Aktif: {activeRoleGroup.name}
+          </span>
+        </div>
+      </section>
+
+      {/* Custom Role Groups Matrix */}
+      <section className="rounded-xl bg-white border border-[#e4e7e2] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#eef0ec] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Users className="h-5 w-5 text-[#0f766e]" aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-bold text-[#132a23]">
+                Role Group & Hak Akses ({state.roleGroups.length} Role)
+              </h2>
+              <p className="text-xs text-[#52605b]">
+                Default tersedia Owner, Admin Proyek, dan Site Manager. Owner dapat menambah role kustom sesuai kebutuhan.
+              </p>
+            </div>
+          </div>
+
+          {permissions.canManageTeam && (
+            <button
+              type="button"
+              onClick={() => setShowNewRole(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#132a23] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1d3f35] min-h-[40px] self-start sm:self-auto"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Tambah Role Group
+            </button>
+          )}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#e4e7e2] bg-[#f9faf8] text-[11px] font-semibold text-[#52605b]">
+                <th className="py-3 px-4 min-w-[160px]">Nama Role</th>
+                {PERMISSION_META.map((p) => (
+                  <th key={p.key} className="py-3 px-2 text-center">
+                    {p.label}
+                  </th>
+                ))}
+                <th className="py-3 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eef0ec] text-xs">
+              {state.roleGroups.map((rg) => {
+                const isOwnerRole = rg.name.toLowerCase() === "owner";
+                return (
+                  <tr key={rg.id} className="hover:bg-[#f9faf8]">
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-[#132a23]">{rg.name}</div>
+                      <div className="text-[11px] text-[#52605b]">
+                        {rg.isSystem ? "Role Default" : "Role Kustom"}
+                      </div>
+                    </td>
+                    {PERMISSION_META.map((p) => (
+                      <td key={p.key} className="py-3 px-2 text-center">
+                        <input
+                          type="checkbox"
+                          checked={rg[p.key]}
+                          disabled={isOwnerRole || !permissions.canManageTeam}
+                          aria-label={`${rg.name}: ${p.label}`}
+                          onChange={(e) =>
+                            updateRoleGroupPermission(rg.id, p.key, e.target.checked)
+                          }
+                          className="h-4 w-4 accent-[#0f766e] rounded"
+                        />
+                      </td>
+                    ))}
+                    <td className="py-3 px-3 text-right">
+                      {!rg.isSystem && permissions.canManageTeam ? (
+                        <button
+                          type="button"
+                          onClick={() => deleteRoleGroup(rg.id)}
+                          aria-label={`Hapus role ${rg.name}`}
+                          className="p-1.5 rounded text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-[#52605b]">Terkunci</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Team Members */}
+      <section className="rounded-xl bg-white border border-[#e4e7e2] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#eef0ec]">
+          <h2 className="text-base font-bold text-[#132a23]">
+            Daftar Anggota Tim Workspace
+          </h2>
+          <p className="text-xs text-[#52605b]">
+            Tetapkan role group untuk setiap anggota tim.
+          </p>
+        </div>
+
+        <div className="divide-y divide-[#eef0ec]">
+          {state.teamMembers.map((member) => (
+            <div
+              key={member.id}
+              className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            >
+              <div>
+                <div className="text-sm font-semibold text-[#132a23]">
+                  {member.fullName}
+                </div>
+                <div className="text-xs text-[#52605b]">{member.email}</div>
+              </div>
+              <select
+                aria-label={`Role untuk ${member.fullName}`}
+                disabled={!permissions.canManageTeam}
+                value={member.roleGroupId}
+                onChange={(e) => assignMemberRole(member.id, e.target.value)}
+                className="rounded-lg border border-[#d6dbd4] bg-[#f6f7f5] px-3 py-1.5 text-xs font-semibold text-[#132a23]"
+              >
+                {state.roleGroups.map((rg) => (
+                  <option key={rg.id} value={rg.id}>
+                    {rg.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Preview Role Switcher (only when not logged in) */}
+      {!auth.isAuthenticated && (
+        <section className="rounded-xl bg-white border border-[#e4e7e2] p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-[#132a23]">
+              Uji Coba Tampilan Tiap Role (Mode Preview)
+            </h2>
+            <p className="text-xs text-[#52605b] mt-0.5">
+              Klik salah satu role di bawah untuk melihat bagaimana menu dan tombol otomatis menyesuaikan hak aksesnya.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {state.roleGroups.map((rg) => (
+              <button
+                key={rg.id}
+                type="button"
+                onClick={() => setActiveRoleGroupId(rg.id)}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold min-h-[40px] ${
+                  activeRoleGroup.id === rg.id
+                    ? "bg-[#132a23] text-white"
+                    : "bg-[#f6f7f5] text-[#132a23] border border-[#d6dbd4]"
+                }`}
+              >
+                {rg.name}
+              </button>
+            ))}
+          </div>
+          <div className="pt-3 border-t border-[#eef0ec]">
+            <button
+              type="button"
+              onClick={resetDemoData}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#d6dbd4] px-4 py-2 text-xs font-semibold text-[#132a23] hover:bg-[#f6f7f5] min-h-[40px]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Data Contoh ke Awal
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Security Checklist */}
+      <section className="rounded-xl bg-white border border-[#e4e7e2] p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <ShieldCheck className="h-5 w-5 text-[#0f766e]" aria-hidden="true" />
+          <h2 className="text-base font-bold text-[#132a23]">
+            Standar Keamanan HTTP & Domain
+          </h2>
+        </div>
+
+        <div className="divide-y divide-[#eef0ec]">
+          {SECURITY_ITEMS.map((item) => (
+            <div
+              key={item.name}
+              className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            >
+              <div>
+                <div className="text-sm font-semibold text-[#132a23]">{item.name}</div>
+                <div className="text-xs text-[#52605b] mt-0.5">{item.detail}</div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200 px-2.5 py-1 text-xs font-semibold self-start sm:self-auto shrink-0">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {item.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Modal Tambah Role Group */}
+      {showNewRole && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-new-role"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="modal-new-role" className="text-lg font-bold text-[#132a23]">
+                Buat Role Group Baru
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowNewRole(false)}
+                aria-label="Tutup dialog"
+                className="p-2 rounded-lg text-[#52605b] hover:bg-[#f6f7f5]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateRole} className="space-y-4">
+              <div>
+                <label htmlFor="custom-role-name" className="block text-xs font-semibold mb-1">
+                  Nama Role Group
+                </label>
+                <input
+                  id="custom-role-name"
+                  type="text"
+                  required
+                  placeholder="Contoh: Finance, Quantity Surveyor, Logistik"
+                  value={roleName}
+                  onChange={(e) => setRoleName(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <fieldset className="space-y-2">
+                <legend className="text-xs font-semibold text-[#132a23] mb-1">
+                  Izin Akses Role Ini
+                </legend>
+                {PERMISSION_META.map((p) => (
+                  <label
+                    key={p.key}
+                    className="flex items-center gap-2.5 text-sm text-[#132a23] py-1"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={newPerms[p.key]}
+                      onChange={(e) =>
+                        setNewPerms((prev) => ({ ...prev, [p.key]: e.target.checked }))
+                      }
+                      className="h-4 w-4 accent-[#0f766e]"
+                    />
+                    <span>{p.label}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewRole(false)}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-[#52605b]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white"
+                >
+                  Simpan Role Group
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

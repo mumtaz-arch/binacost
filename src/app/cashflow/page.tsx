@@ -1,0 +1,568 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { ArrowDownLeft, Plus, Wallet, X } from "lucide-react";
+import { useCashFlow } from "@/context/CashFlowContext";
+import { formatIDR } from "@/lib/calculations";
+
+export default function CashflowSubconPage() {
+  const {
+    state,
+    activeMetrics,
+    permissions,
+    addInflow,
+    recordSubconPayment,
+    addSubconContract,
+  } = useCashFlow();
+  const project = activeMetrics?.project;
+
+  const projectInflows = useMemo(
+    () =>
+      project
+        ? state.inflows
+            .filter((i) => i.projectId === project.id)
+            .sort((a, b) => b.date.localeCompare(a.date))
+        : [],
+    [state.inflows, project]
+  );
+
+  const projectSubcons = useMemo(
+    () => (project ? state.subcons.filter((s) => s.projectId === project.id) : []),
+    [state.subcons, project]
+  );
+
+  // Inflow modal
+  const [showInflowModal, setShowInflowModal] = useState(false);
+  const [inflowSource, setInflowSource] = useState<"klien" | "investor">("klien");
+  const [inflowDesc, setInflowDesc] = useState("");
+  const [inflowAmount, setInflowAmount] = useState("");
+  const [inflowDate, setInflowDate] = useState(new Date().toISOString().slice(0, 10));
+
+  // Subcon payment modal
+  const [paySubconId, setPaySubconId] = useState<string | null>(null);
+  const [payAmount, setPayAmount] = useState("");
+  const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
+
+  // New Subcon modal
+  const [showSubconModal, setShowSubconModal] = useState(false);
+  const [subName, setSubName] = useState("");
+  const [subScope, setSubScope] = useState("");
+  const [subValue, setSubValue] = useState("");
+
+  if (!activeMetrics || !project) {
+    return (
+      <div className="rounded-xl bg-white border border-[#e4e7e2] p-8 text-center text-sm text-[#52605b]">
+        Belum ada proyek aktif. Tambahkan proyek baru terlebih dahulu.
+      </div>
+    );
+  }
+
+  if (!permissions.canManageCashSubcon && !permissions.canViewMargin) {
+    return (
+      <div className="rounded-xl bg-white border border-[#e4e7e2] p-8 text-center text-sm text-[#52605b]">
+        Role Anda tidak memiliki akses ke halaman Rekap Kas & Subkon. Hubungi Owner jika memerlukan izin tambahan.
+      </div>
+    );
+  }
+
+  const activeSubconForPay = projectSubcons.find((s) => s.id === paySubconId);
+
+  const handleAddInflow = (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = Number(inflowAmount.replace(/[^0-9]/g, ""));
+    if (!inflowDesc.trim() || !val || val <= 0) return;
+    addInflow({
+      projectId: project.id,
+      date: inflowDate,
+      source: inflowSource,
+      description: inflowDesc.trim(),
+      amount: val,
+    });
+    setInflowDesc("");
+    setInflowAmount("");
+    setShowInflowModal(false);
+  };
+
+  const handlePaySubcon = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paySubconId) return;
+    const val = Number(payAmount.replace(/[^0-9]/g, ""));
+    if (!val || val <= 0) return;
+    recordSubconPayment(paySubconId, val, payDate);
+    setPayAmount("");
+    setPaySubconId(null);
+  };
+
+  const handleAddSubcon = (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = Number(subValue.replace(/[^0-9]/g, ""));
+    if (!subName.trim() || !subScope.trim() || !val || val <= 0) return;
+    addSubconContract({
+      projectId: project.id,
+      name: subName.trim(),
+      scope: subScope.trim(),
+      contractValue: val,
+      paidAmount: 0,
+      lastPaymentDate: new Date().toISOString().slice(0, 10),
+    });
+    setSubName("");
+    setSubScope("");
+    setSubValue("");
+    setShowSubconModal(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#132a23]">
+            Rekap Kas & Sisa Subkon / Mandor
+          </h1>
+          <p className="text-sm text-[#52605b] mt-1">
+            Ringkasan arus kas masuk (Klien & Investor) vs pengeluaran serta rincian sisa kontrak borongan untuk {project.name}.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowInflowModal(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d625c] min-h-[44px]"
+          >
+            <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+            Catat Dana Masuk
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSubconModal(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#d6dbd4] px-3.5 py-2.5 text-sm font-semibold text-[#132a23] hover:bg-[#f6f7f5] min-h-[44px]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah Subkon
+          </button>
+        </div>
+      </div>
+
+      {/* Rekap Kas 4 Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl bg-white border border-[#e4e7e2] p-5">
+          <div className="text-xs text-[#52605b]">Dana Masuk Klien (Termin)</div>
+          <div className="text-xl font-bold tabular-nums text-emerald-700 mt-1">
+            {formatIDR(activeMetrics.totalInflowKlien)}
+          </div>
+        </div>
+        <div className="rounded-xl bg-white border border-[#e4e7e2] p-5">
+          <div className="text-xs text-[#52605b]">Dana Investor / Talangan</div>
+          <div className="text-xl font-bold tabular-nums text-[#132a23] mt-1">
+            {formatIDR(activeMetrics.totalInflowInvestor)}
+          </div>
+        </div>
+        <div className="rounded-xl bg-white border border-[#e4e7e2] p-5">
+          <div className="text-xs text-[#52605b]">Total Pengeluaran 8 Pos</div>
+          <div className="text-xl font-bold tabular-nums text-[#132a23] mt-1">
+            {formatIDR(activeMetrics.totalRealisasi)}
+          </div>
+        </div>
+        <div className="rounded-xl bg-[#132a23] text-white p-5">
+          <div className="text-xs text-emerald-200 flex items-center gap-1.5">
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+            Saldo Kas Proyek Saat Ini
+          </div>
+          <div className="text-xl font-bold tabular-nums mt-1">
+            {formatIDR(activeMetrics.saldoKas)}
+          </div>
+        </div>
+      </section>
+
+      {/* Rincian Subkon / Sisa */}
+      <section className="rounded-xl bg-white border border-[#e4e7e2] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#eef0ec] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-[#132a23]">
+              Rincian Kontrak Subkon & Mandor (Sheet RINCIAN SUB / SISA)
+            </h2>
+            <p className="text-xs text-[#52605b]">
+              Total sisa kewajiban ke mandor dan subkon:{" "}
+              <span className="font-bold text-[#132a23] tabular-nums">
+                {formatIDR(activeMetrics.sisaKewajibanSubkon)}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#e4e7e2] bg-[#f9faf8] text-[11px] font-semibold text-[#52605b]">
+                <th className="py-3 px-4">Mandor / Subkon</th>
+                <th className="py-3 px-4 text-right">Nilai Kontrak</th>
+                <th className="py-3 px-4 text-right">Sudah Dibayar</th>
+                <th className="py-3 px-4 text-right">Sisa Kewajiban</th>
+                <th className="py-3 px-4 w-32">Progres Bayar</th>
+                <th className="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eef0ec] text-sm">
+              {projectSubcons.map((sub) => {
+                const sisa = sub.contractValue - sub.paidAmount;
+                const pct =
+                  sub.contractValue > 0 ? (sub.paidAmount / sub.contractValue) * 100 : 0;
+                return (
+                  <tr key={sub.id} className="hover:bg-[#f9faf8]">
+                    <td className="py-3.5 px-4">
+                      <div className="font-semibold text-[#132a23]">{sub.name}</div>
+                      <div className="text-xs text-[#52605b]">{sub.scope}</div>
+                    </td>
+                    <td className="py-3.5 px-4 text-right tabular-nums font-medium">
+                      {formatIDR(sub.contractValue)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right tabular-nums text-emerald-700 font-semibold">
+                      {formatIDR(sub.paidAmount)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right tabular-nums font-bold text-[#132a23]">
+                      {formatIDR(sisa)}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 flex-1 rounded-full bg-[#eef0ec] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#0f766e]"
+                            style={{ width: `${Math.min(100, pct)}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-semibold tabular-nums w-9 text-right">
+                          {pct.toFixed(0)}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      {sisa > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaySubconId(sub.id);
+                            setPayAmount(String(Math.min(sisa, 15_000_000)));
+                          }}
+                          className="rounded-lg border border-[#d6dbd4] px-3 py-1.5 text-xs font-semibold text-[#132a23] hover:bg-[#132a23] hover:text-white transition-colors"
+                        >
+                          Bayar Termin
+                        </button>
+                      ) : (
+                        <span className="text-xs font-semibold text-emerald-700">Lunas</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Riwayat Dana Masuk */}
+      <section className="rounded-xl bg-white border border-[#e4e7e2] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#eef0ec]">
+          <h2 className="text-base font-bold text-[#132a23]">
+            Riwayat Dana Masuk (Klien & Investor)
+          </h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#e4e7e2] bg-[#f9faf8] text-[11px] font-semibold text-[#52605b]">
+                <th className="py-3 px-4">Tanggal</th>
+                <th className="py-3 px-4">Sumber</th>
+                <th className="py-3 px-4">Keterangan</th>
+                <th className="py-3 px-4 text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eef0ec] text-sm">
+              {projectInflows.map((inf) => (
+                <tr key={inf.id} className="hover:bg-[#f9faf8]">
+                  <td className="py-3 px-4 tabular-nums text-xs text-[#52605b]">{inf.date}</td>
+                  <td className="py-3 px-4">
+                    <span
+                      className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
+                        inf.source === "klien"
+                          ? "bg-emerald-50 text-emerald-800"
+                          : "bg-slate-100 text-slate-800"
+                      }`}
+                    >
+                      {inf.source === "klien" ? "Klien" : "Investor / Talangan"}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 font-medium text-[#132a23]">{inf.description}</td>
+                  <td className="py-3 px-4 text-right tabular-nums font-bold text-emerald-700">
+                    +{formatIDR(inf.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Modal Catat Dana Masuk */}
+      {showInflowModal && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-inflow"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="modal-inflow" className="text-lg font-bold text-[#132a23]">
+                Catat Dana Masuk
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowInflowModal(false)}
+                aria-label="Tutup dialog"
+                className="p-2 rounded-lg text-[#52605b] hover:bg-[#f6f7f5]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <form onSubmit={handleAddInflow} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="inf-src" className="block text-xs font-semibold mb-1">
+                    Sumber Dana
+                  </label>
+                  <select
+                    id="inf-src"
+                    value={inflowSource}
+                    onChange={(e) => setInflowSource(e.target.value as "klien" | "investor")}
+                    className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                  >
+                    <option value="klien">Klien (Termin)</option>
+                    <option value="investor">Investor / Talangan</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="inf-date" className="block text-xs font-semibold mb-1">
+                    Tanggal
+                  </label>
+                  <input
+                    id="inf-date"
+                    type="date"
+                    value={inflowDate}
+                    onChange={(e) => setInflowDate(e.target.value)}
+                    className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="inf-amt" className="block text-xs font-semibold mb-1">
+                  Nominal Masuk (Rp)
+                </label>
+                <input
+                  id="inf-amt"
+                  type="number"
+                  min={10000}
+                  required
+                  placeholder="150000000"
+                  value={inflowAmount}
+                  onChange={(e) => setInflowAmount(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm tabular-nums"
+                />
+              </div>
+              <div>
+                <label htmlFor="inf-desc" className="block text-xs font-semibold mb-1">
+                  Keterangan
+                </label>
+                <input
+                  id="inf-desc"
+                  type="text"
+                  required
+                  placeholder="Contoh: Pencairan Termin 3 (Progres 60%)"
+                  value={inflowDesc}
+                  onChange={(e) => setInflowDesc(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowInflowModal(false)}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-[#52605b]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white"
+                >
+                  Simpan Dana Masuk
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Bayar Subkon */}
+      {activeSubconForPay && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-pay-subcon"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="modal-pay-subcon" className="text-lg font-bold text-[#132a23]">
+                Catat Pembayaran Subkon
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPaySubconId(null)}
+                aria-label="Tutup dialog"
+                className="p-2 rounded-lg text-[#52605b] hover:bg-[#f6f7f5]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-xs text-[#52605b] mb-4">
+              {activeSubconForPay.name} | Sisa kewajiban:{" "}
+              <span className="font-bold text-[#132a23] tabular-nums">
+                {formatIDR(activeSubconForPay.contractValue - activeSubconForPay.paidAmount)}
+              </span>
+            </p>
+            <form onSubmit={handlePaySubcon} className="space-y-4">
+              <div>
+                <label htmlFor="sub-pay-amt" className="block text-xs font-semibold mb-1">
+                  Nominal Bayar (Rp)
+                </label>
+                <input
+                  id="sub-pay-amt"
+                  type="number"
+                  min={1000}
+                  max={activeSubconForPay.contractValue - activeSubconForPay.paidAmount}
+                  required
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm tabular-nums"
+                />
+              </div>
+              <div>
+                <label htmlFor="sub-pay-date" className="block text-xs font-semibold mb-1">
+                  Tanggal Pembayaran
+                </label>
+                <input
+                  id="sub-pay-date"
+                  type="date"
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPaySubconId(null)}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-[#52605b]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white"
+                >
+                  Simpan Pembayaran
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tambah Subkon */}
+      {showSubconModal && (
+        <div
+          className="fixed inset-0 z-50 bg-[#132a23]/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-new-subcon"
+        >
+          <div className="bg-white rounded-xl border border-[#e4e7e2] max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="modal-new-subcon" className="text-lg font-bold text-[#132a23]">
+                Tambah Kontrak Subkon / Mandor
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowSubconModal(false)}
+                aria-label="Tutup dialog"
+                className="p-2 rounded-lg text-[#52605b] hover:bg-[#f6f7f5]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <form onSubmit={handleAddSubcon} className="space-y-4">
+              <div>
+                <label htmlFor="new-sub-name" className="block text-xs font-semibold mb-1">
+                  Nama Mandor / Subkontraktor
+                </label>
+                <input
+                  id="new-sub-name"
+                  type="text"
+                  required
+                  placeholder="Contoh: Mandor Asep / CV Baja Mandiri"
+                  value={subName}
+                  onChange={(e) => setSubName(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="new-sub-scope" className="block text-xs font-semibold mb-1">
+                  Lingkup Pekerjaan
+                </label>
+                <input
+                  id="new-sub-scope"
+                  type="text"
+                  required
+                  placeholder="Contoh: Pasang keramik & sanitair"
+                  value={subScope}
+                  onChange={(e) => setSubScope(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="new-sub-val" className="block text-xs font-semibold mb-1">
+                  Nilai Kontrak (Rp)
+                </label>
+                <input
+                  id="new-sub-val"
+                  type="number"
+                  min={100000}
+                  required
+                  placeholder="75000000"
+                  value={subValue}
+                  onChange={(e) => setSubValue(e.target.value)}
+                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm tabular-nums"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSubconModal(false)}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-[#52605b]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white"
+                >
+                  Simpan Kontrak
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
