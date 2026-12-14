@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   FolderPlus,
   HardHat,
@@ -24,6 +24,7 @@ import { StatusPill } from "./StatusPill";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const {
     state,
     auth,
@@ -38,6 +39,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     signOut,
     resetDemoData,
   } = useCashFlow();
+
+  const isSuperAdmin =
+    auth.isAuthenticated && auth.email?.toLowerCase() === "mumtaz.ntt@gmail.com";
+
+  useEffect(() => {
+    if (isSuperAdmin && pathname !== "/super-admin" && pathname !== "/login") {
+      router.replace("/super-admin");
+    }
+  }, [isSuperAdmin, pathname, router]);
 
   const [showNewProject, setShowNewProject] = useState(false);
   const [formName, setFormName] = useState("");
@@ -66,33 +76,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const navItems = [
-    { href: "/", label: "Ringkasan", mobileLabel: "Ringkasan", icon: LayoutDashboard, visible: true },
-    { href: "/cost-control", label: "8 Pos RAP", mobileLabel: "8 Pos RAP", icon: Layers, visible: true },
-    { href: "/expenses", label: "Pengeluaran Harian", mobileLabel: "Belanja", icon: ReceiptText, visible: true },
-    { href: "/progress", label: "Progres Lapangan", mobileLabel: "Progres", icon: HardHat, visible: true },
-    {
-      href: "/cashflow",
-      label: "Kas & Subkon",
-      mobileLabel: "Kas",
-      icon: Wallet,
-      visible: permissions.canManageCashSubcon || permissions.canViewMargin,
-    },
-    {
-      href: "/settings",
-      label: "Pengaturan & Role",
-      mobileLabel: "Setelan",
-      icon: ShieldCheck,
-      visible: true,
-    },
-    {
-      href: "/super-admin",
-      label: "Super Admin",
-      mobileLabel: "Admin",
-      icon: ShieldEllipsis,
-      visible: auth.isAuthenticated && auth.email?.toLowerCase() === "mumtaz.ntt@gmail.com",
-    },
-  ].filter((item) => item.visible);
+  const navItems = isSuperAdmin
+    ? [
+        {
+          href: "/super-admin",
+          label: "Kelola Pelanggan",
+          mobileLabel: "Pelanggan",
+          icon: ShieldEllipsis,
+          visible: true,
+        },
+      ]
+    : [
+        { href: "/", label: "Ringkasan", mobileLabel: "Ringkasan", icon: LayoutDashboard, visible: true },
+        { href: "/cost-control", label: "8 Pos RAP", mobileLabel: "8 Pos RAP", icon: Layers, visible: true },
+        { href: "/expenses", label: "Pengeluaran Harian", mobileLabel: "Belanja", icon: ReceiptText, visible: true },
+        { href: "/progress", label: "Progres Lapangan", mobileLabel: "Progres", icon: HardHat, visible: true },
+        {
+          href: "/cashflow",
+          label: "Kas & Subkon",
+          mobileLabel: "Kas",
+          icon: Wallet,
+          visible: permissions.canManageCashSubcon || permissions.canViewMargin,
+        },
+        {
+          href: "/settings",
+          label: "Pengaturan & Role",
+          mobileLabel: "Setelan",
+          icon: ShieldCheck,
+          visible: true,
+        },
+      ].filter((item) => item.visible);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,10 +175,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
             <div className="min-w-0">
               <div className="text-base font-bold tracking-tight text-white truncate">
-                {auth.isAuthenticated && auth.company ? auth.company.name : "CashFlow"}
+                {isSuperAdmin
+                  ? "CashFlow Admin"
+                  : auth.isAuthenticated && auth.company
+                  ? auth.company.name
+                  : "CashFlow"}
               </div>
               <div className="text-[11px] text-emerald-200/80 truncate">
-                {auth.isAuthenticated
+                {isSuperAdmin
+                  ? "Platform Super Admin"
+                  : auth.isAuthenticated
                   ? auth.company?.planStatus === "active"
                     ? "Langganan Aktif"
                     : `Pilot ${auth.trialDaysLeft ?? 30} Hari Tersisa`
@@ -203,7 +222,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {auth.fullName ?? auth.email}
               </div>
               <div className="text-[11px] text-emerald-200/80">
-                Role: <span className="font-semibold text-white">{activeRoleGroup.name}</span>
+                Role:{" "}
+                <span className="font-semibold text-white">
+                  {isSuperAdmin ? "Super Admin" : activeRoleGroup.name}
+                </span>
               </div>
               <button
                 type="button"
@@ -285,7 +307,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               </Link>
 
-              {allMetrics.length > 0 && activeMetrics ? (
+              {isSuperAdmin ? (
+                <span className="text-sm font-bold text-[#132a23]">
+                  Console Super Admin
+                </span>
+              ) : allMetrics.length > 0 && activeMetrics ? (
                 <div className="flex items-center gap-2 min-w-0">
                   <label htmlFor="project-switcher" className="sr-only">
                     Pilih Proyek Aktif
@@ -324,7 +350,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               )}
 
-              {permissions.canEditSpkRap && (
+              {!isSuperAdmin && permissions.canEditSpkRap && (
                 <button
                   type="button"
                   onClick={() => setShowNewProject(true)}
