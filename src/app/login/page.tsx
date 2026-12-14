@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Activity, ArrowLeft, CheckCircle2, Lock } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { useCashFlow } from "@/context/CashFlowContext";
 
@@ -95,17 +96,14 @@ export default function LoginPage() {
         {/* Left Brand Context Panel */}
         <div className="md:col-span-5 bg-[#132a23] text-white p-7 sm:p-8 flex flex-col justify-between gap-8">
           <div>
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-[#0f766e] flex items-center justify-center">
-                <Activity className="h-5 w-5 text-white" aria-hidden="true" />
-              </div>
-              <div>
-                <div className="text-base font-bold tracking-tight">CashFlow</div>
-                <div className="text-[11px] text-emerald-200/80">
-                  Cost Control Konstruksi
-                </div>
-              </div>
-            </div>
+            <Image
+              src="/brand/cashflow-logo-dark.svg"
+              alt="CashFlow - Cost Control Konstruksi"
+              width={186}
+              height={42}
+              priority
+              className="h-10 w-auto"
+            />
 
             <h1 className="text-2xl font-bold tracking-tight mt-8 leading-snug">
               Kendalikan RAB vs RAP dan Cegah Boncos Lebih Awal

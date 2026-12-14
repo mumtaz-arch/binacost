@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   FolderPlus,
   HardHat,
   Layers,
@@ -144,9 +144,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-[#132a23] text-white border-r border-[#1f3d33]">
         <div className="px-5 pt-6 pb-5 border-b border-white/10">
           <Link href="/" className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-[#0f766e] flex items-center justify-center text-white font-bold text-base shadow-sm">
-              <Activity className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <Image
+              src="/brand/cashflow-symbol-dark.svg"
+              alt="Logo CashFlow"
+              width={36}
+              height={36}
+              priority
+              className="h-9 w-9 rounded-lg shrink-0 ring-1 ring-white/15"
+            />
             <div className="min-w-0">
               <div className="text-base font-bold tracking-tight text-white truncate">
                 {auth.isAuthenticated && auth.company ? auth.company.name : "CashFlow"}
@@ -259,10 +264,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-3 min-w-0">
               <Link
                 href="/"
-                className="lg:hidden h-9 w-9 rounded-lg bg-[#132a23] flex items-center justify-center text-white shrink-0"
+                className="lg:hidden shrink-0 rounded-lg overflow-hidden"
                 aria-label="Beranda CashFlow"
               >
-                <Activity className="h-4 w-4" aria-hidden="true" />
+                <Image
+                  src="/brand/cashflow-symbol-dark.svg"
+                  alt="Logo CashFlow"
+                  width={36}
+                  height={36}
+                  priority
+                  className="h-9 w-9"
+                />
               </Link>
 
               {allMetrics.length > 0 && activeMetrics ? (
