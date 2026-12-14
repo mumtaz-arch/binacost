@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { COST_CATEGORIES, CostCategoryKey } from "@/types/costcontrol";
+import { ProjectMetrics } from "@/lib/calculations";
 
 export interface ParsedExpenseRow {
   rowNumber: number;
@@ -42,6 +43,102 @@ export function downloadUniformExcelTemplate(projectCode: string) {
   XLSX.utils.book_append_sheet(wb, wsRef, "KODE_POS_BIAYA");
 
   XLSX.writeFile(wb, `BinaCost_Template_Pengeluaran_${projectCode}.xlsx`);
+}
+
+export function exportCostControlExcel(metrics: ProjectMetrics, includeMargin: boolean) {
+  const { project } = metrics;
+  const wb = XLSX.utils.book_new();
+
+  const summaryRows: (string | number)[][] = [
+    ["LAPORAN COST CONTROL 8 POS BIAYA — BINACOST"],
+    ["Kode Proyek", project.code, "", "Lokasi", project.location],
+    ["Nama Proyek", project.name, "", "Site Manager", project.siteManager],
+    ["Klien / Owner", project.client, "", "Progres Fisik", `${metrics.physicalPct}%`],
+    ...(includeMargin
+      ? [
+          ["Nilai SPK (RAB)", metrics.spkValue, "", "Total Target RAP", metrics.totalRap],
+          [
+            `PPN (${project.ppnRate}%) + PPH (${project.pphRate}%)`,
+            metrics.ppnAmount + metrics.pphAmount,
+            "",
+            "Margin Rencana",
+            metrics.marginRencana,
+          ],
+          ["Nilai Netto", metrics.nettoValue, "", "Margin Aktual", metrics.marginAktual],
+        ]
+      : [["Total Target RAP", metrics.totalRap, "", "Total Realisasi", metrics.totalRealisasi]]),
+    [],
+    [
+      "Kode",
+      "Kelompok",
+      "Pos Biaya",
+      "Target RAP (Rp)",
+      `Budget Wajar ${metrics.physicalPct}% (Rp)`,
+      "Realisasi (Rp)",
+      "Variance / Sisa RAP (Rp)",
+      "Serapan (%)",
+      "Status",
+    ],
+  ];
+
+  const categoryRows = metrics.categories.map((c) => [
+    c.excelCode,
+    c.groupLabel,
+    c.label,
+    c.rap,
+    c.budgetWajar,
+    c.realisasi,
+    c.variance,
+    Number(c.serapanPct.toFixed(1)),
+    c.status.toUpperCase(),
+  ]);
+
+  const totalRow = [
+    "",
+    "TOTAL",
+    `${metrics.categories.length} Pos Biaya`,
+    metrics.totalRap,
+    metrics.budgetWajar,
+    metrics.totalRealisasi,
+    metrics.totalRap - metrics.totalRealisasi,
+    Number(metrics.serapanRapPct.toFixed(1)),
+    metrics.status.toUpperCase(),
+  ];
+
+  const allRows = [...summaryRows, ...categoryRows, totalRow];
+  const ws = XLSX.utils.aoa_to_sheet(allRows);
+
+  // Set clean column widths so nothing truncates in Excel
+  ws["!cols"] = [
+    { wch: 16 },
+    { wch: 24 },
+    { wch: 28 },
+    { wch: 20 },
+    { wch: 22 },
+    { wch: 20 },
+    { wch: 22 },
+    { wch: 14 },
+    { wch: 12 },
+  ];
+
+  // Apply Indonesian number formatting (#,##0) on currency cells
+  const range = XLSX.utils.decode_range(ws["!ref"] ?? "A1");
+  const headerRowIdx = summaryRows.length - 1;
+  for (let R = 0; R <= range.e.r; R++) {
+    for (let C = 0; C <= range.e.c; C++) {
+      const addr = XLSX.utils.encode_cell({ r: R, c: C });
+      const cell = ws[addr];
+      if (!cell || typeof cell.v !== "number") continue;
+      if (R > headerRowIdx && C === 7) {
+        cell.z = '0.0"%"';
+      } else {
+        cell.z = "#,##0";
+      }
+    }
+  }
+
+  XLSX.utils.book_append_sheet(wb, ws, "COST CONTROL");
+  XLSX.writeFile(wb, `BinaCost_CostControl_${project.code}.xlsx`);
 }
 
 function normalizeDateCell(raw: unknown): string {

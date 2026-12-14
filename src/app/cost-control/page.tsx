@@ -7,6 +7,7 @@ import { formatIDR } from "@/lib/calculations";
 import { CostCategoryKey } from "@/types/costcontrol";
 import { StatusPill } from "@/components/StatusPill";
 import { BinaCostLogo } from "@/components/BinaCostLogo";
+import { exportCostControlExcel } from "@/lib/excelTemplate";
 
 const GROUP_FILTERS = ["Semua", "Upah Kerja", "Konstruksi", "Overhead"] as const;
 
@@ -110,38 +111,9 @@ export default function CostControlPage() {
     setShowEditProject(false);
   };
 
-  const handleExportCsv = () => {
-    const header = [
-      "Kode",
-      "Kelompok",
-      "Pos Biaya",
-      "Target RAP",
-      "Budget Wajar",
-      "Realisasi",
-      "Variance (RAP - Realisasi)",
-      "Serapan (%)",
-      "Status",
-    ];
-    const rows = activeMetrics.categories.map((c) => [
-      c.excelCode,
-      c.groupLabel,
-      c.label,
-      c.rap,
-      c.budgetWajar,
-      c.realisasi,
-      c.variance,
-      c.serapanPct.toFixed(1),
-      c.status.toUpperCase(),
-    ]);
-    const csv = [header, ...rows].map((r) => r.join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `BinaCost_CostControl_${project.code}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    showToast("Rekap 8 pos biaya berhasil diekspor ke CSV");
+  const handleExportExcel = () => {
+    exportCostControlExcel(activeMetrics, permissions.canViewMargin);
+    showToast("Rekap 8 pos biaya berhasil diekspor ke Excel (.xlsx)");
   };
 
   const printDateStr = new Intl.DateTimeFormat("id-ID", {
@@ -215,11 +187,11 @@ export default function CostControlPage() {
           </button>
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={handleExportExcel}
             className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#d6dbd4] px-3.5 py-2.5 text-sm font-semibold text-[#132a23] hover:bg-[#f6f7f5] min-h-[44px]"
           >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Export CSV
+            <Download className="h-4 w-4 text-[#0f766e]" aria-hidden="true" />
+            Export Excel (.xlsx)
           </button>
         </div>
       </div>
