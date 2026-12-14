@@ -123,16 +123,16 @@ export default function CostControlPage() {
   }).format(new Date());
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-3">
       {/* Print-Only Formal Header (Q5) */}
-      <div className="hidden print:block border-b-2 border-[#132a23] pb-3 mb-4">
+      <div className="hidden print:block border-b-2 border-[#132a23] pb-2 mb-2">
         <div className="flex items-start justify-between">
           <div>
-            <BinaCostLogo variant="full" theme="light" className="mb-2" />
-            <div className="text-xs font-bold text-[#0f766e]">
+            <BinaCostLogo variant="full" theme="light" className="mb-1" />
+            <div className="text-[10px] font-bold text-[#0f766e]">
               LAPORAN COST CONTROL 8 POS BIAYA | BINACOST
             </div>
-            <h1 className="text-xl font-bold text-[#132a23] mt-0.5">
+            <h1 className="text-lg font-bold text-[#132a23]">
               {project.code} : {project.name}
             </h1>
             <div className="text-xs text-[#52605b] mt-0.5">
@@ -298,14 +298,14 @@ export default function CostControlPage() {
                         : "hover:bg-[#f9faf8]"
                     }
                   >
-                    <td className="py-3.5 px-4 print:py-2 print:px-2">
+                    <td className="py-3.5 px-4 print:py-1 print:px-2">
                       <div className="font-semibold text-[#132a23]">{c.label}</div>
-                      <div className="text-xs text-[#52605b] print:text-[10px]">{c.excelCode}</div>
+                      <div className="text-xs text-[#52605b] print:text-[9px]">{c.excelCode}</div>
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-medium text-[#52605b] print:py-2 print:px-2">
+                    <td className="py-3.5 px-4 text-xs font-medium text-[#52605b] print:py-1 print:px-2">
                       {c.groupLabel}
                     </td>
-                    <td className="py-3.5 px-4 text-right tabular-nums print:py-2 print:px-2">
+                    <td className="py-3.5 px-4 text-right tabular-nums print:py-1 print:px-2">
                       {isEditing ? (
                         <div className="inline-flex items-center gap-1 print:hidden">
                           <input
