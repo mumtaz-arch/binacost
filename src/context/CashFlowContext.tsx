@@ -49,13 +49,54 @@ interface CashFlowContextValue {
   setActiveProjectId: (id: string) => void;
   setActiveRoleGroupId: (roleGroupId: string) => void;
   addProject: (project: Omit<Project, "id">) => Promise<void>;
+  updateProject: (
+    projectId: string,
+    updates: Partial<
+      Pick<
+        Project,
+        | "name"
+        | "client"
+        | "location"
+        | "siteManager"
+        | "lt"
+        | "lb"
+        | "spkValue"
+        | "ppnRate"
+        | "pphRate"
+        | "alertThresholdPct"
+        | "status"
+      >
+    >
+  ) => Promise<void>;
   updateRapCategory: (projectId: string, key: CostCategoryKey, amount: number) => Promise<void>;
   addExpense: (expense: Omit<ExpenseEntry, "id">) => Promise<void>;
+  updateExpense: (
+    expenseId: string,
+    updates: Pick<ExpenseEntry, "date" | "code" | "description" | "category" | "amount" | "vendor">
+  ) => Promise<void>;
+  deleteExpense: (expenseId: string) => Promise<void>;
   bulkImportExpenses: (entries: Omit<ExpenseEntry, "id">[]) => Promise<void>;
   addProgressReport: (report: Omit<ProgressReport, "id">) => Promise<void>;
+  uploadProgressPhoto: (
+    projectId: string,
+    blob: Blob,
+    filename: string,
+    previewDataUrl: string
+  ) => Promise<{ photoPath: string; photoLabel: string } | null>;
+  getSignedPhotoUrl: (photoPath: string) => Promise<string | null>;
   addInflow: (inflow: Omit<CashInflow, "id">) => Promise<void>;
+  updateInflow: (
+    inflowId: string,
+    updates: Pick<CashInflow, "date" | "source" | "description" | "amount">
+  ) => Promise<void>;
+  deleteInflow: (inflowId: string) => Promise<void>;
   recordSubconPayment: (subconId: string, amount: number, date: string) => Promise<void>;
   addSubconContract: (subcon: Omit<SubconContract, "id">) => Promise<void>;
+  updateSubconContract: (
+    subconId: string,
+    updates: Pick<SubconContract, "name" | "scope" | "contractValue" | "paidAmount">
+  ) => Promise<void>;
+  deleteSubconContract: (subconId: string) => Promise<void>;
   createRoleGroup: (name: string, perms: RolePermissions) => Promise<void>;
   updateRoleGroupPermission: (
     roleGroupId: string,
@@ -275,6 +316,7 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
         physicalPct: Number(r.physical_pct),
         notes: r.notes,
         photoLabel: r.photo_label,
+        photoPath: r.photo_path || "",
       }));
 
       const inflows: CashInflow[] = (infRes.data ?? []).map((i) => ({
@@ -499,6 +541,60 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
     showToast(`Proyek "${project.name}" berhasil ditambahkan`);
   };
 
+  const updateProject = async (
+    projectId: string,
+    updates: Partial<
+      Pick<
+        Project,
+        | "name"
+        | "client"
+        | "location"
+        | "siteManager"
+        | "lt"
+        | "lb"
+        | "spkValue"
+        | "ppnRate"
+        | "pphRate"
+        | "alertThresholdPct"
+        | "status"
+      >
+    >
+  ) => {
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const dbPatch: Record<string, unknown> = {};
+        if (updates.name !== undefined) dbPatch.name = updates.name;
+        if (updates.client !== undefined) dbPatch.client = updates.client;
+        if (updates.location !== undefined) dbPatch.location = updates.location;
+        if (updates.siteManager !== undefined) dbPatch.site_manager = updates.siteManager;
+        if (updates.lt !== undefined) dbPatch.lt = updates.lt;
+        if (updates.lb !== undefined) dbPatch.lb = updates.lb;
+        if (updates.spkValue !== undefined) dbPatch.spk_value = updates.spkValue;
+        if (updates.ppnRate !== undefined) dbPatch.ppn_rate = updates.ppnRate;
+        if (updates.pphRate !== undefined) dbPatch.pph_rate = updates.pphRate;
+        if (updates.alertThresholdPct !== undefined)
+          dbPatch.alert_threshold_pct = updates.alertThresholdPct;
+        if (updates.status !== undefined) dbPatch.status = updates.status;
+
+        const { error } = await supabase
+          .from("projects")
+          .update(dbPatch)
+          .eq("id", projectId);
+        if (error) {
+          showToast("Gagal memperbarui proyek (periksa izin role Anda)", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) => (p.id === projectId ? { ...p, ...updates } : p)),
+    }));
+    showToast("Pengaturan proyek diperbarui dan margin dihitung ulang");
+  };
+
   const updateRapCategory = async (
     projectId: string,
     key: CostCategoryKey,
@@ -572,6 +668,57 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
     showToast("Pengeluaran harian tercatat dan langsung memengaruhi RAP");
   };
 
+  const updateExpense = async (
+    expenseId: string,
+    updates: Pick<ExpenseEntry, "date" | "code" | "description" | "category" | "amount" | "vendor">
+  ) => {
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase
+          .from("expenses")
+          .update({
+            expense_date: updates.date,
+            code: updates.code,
+            description: updates.description,
+            category: updates.category,
+            amount: updates.amount,
+            vendor: updates.vendor,
+          })
+          .eq("id", expenseId);
+        if (error) {
+          showToast("Gagal memperbarui pengeluaran", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      expenses: prev.expenses.map((e) => (e.id === expenseId ? { ...e, ...updates } : e)),
+    }));
+    showToast("Pengeluaran diperbarui, realisasi RAP & saldo kas terhitung ulang");
+  };
+
+  const deleteExpense = async (expenseId: string) => {
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
+        if (error) {
+          showToast("Gagal menghapus pengeluaran", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      expenses: prev.expenses.filter((e) => e.id !== expenseId),
+    }));
+    showToast("Pengeluaran dihapus, realisasi RAP & saldo kas terhitung ulang", "info");
+  };
+
   const bulkImportExpenses = async (entries: Omit<ExpenseEntry, "id">[]) => {
     if (auth.isAuthenticated && auth.company) {
       const supabase = getSupabaseClient();
@@ -628,6 +775,7 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
             physical_pct: report.physicalPct,
             notes: report.notes,
             photo_label: report.photoLabel,
+            photo_path: report.photoPath ?? "",
           })
           .select("id")
           .single();
@@ -650,6 +798,42 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
       progressReports: [{ ...report, id }, ...prev.progressReports],
     }));
     showToast(`Progres fisik Minggu ke-${report.weekNumber} (${report.physicalPct}%) tersimpan`);
+  };
+
+  const uploadProgressPhoto = async (
+    projectId: string,
+    blob: Blob,
+    filename: string,
+    previewDataUrl: string
+  ): Promise<{ photoPath: string; photoLabel: string } | null> => {
+    if (auth.isAuthenticated && auth.company) {
+      const supabase = getSupabaseClient();
+      if (!supabase) return null;
+      const path = `${auth.company.id}/${projectId}/${Date.now()}-${filename}`;
+      const { error } = await supabase.storage
+        .from("progress-photos")
+        .upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (error) {
+        showToast("Gagal mengunggah foto ke storage, laporan tetap bisa disimpan tanpa foto", "info");
+        return null;
+      }
+      return { photoPath: path, photoLabel: filename };
+    }
+
+    // Preview mode: keep compressed data URL in local state
+    return { photoPath: previewDataUrl, photoLabel: filename };
+  };
+
+  const getSignedPhotoUrl = async (photoPath: string): Promise<string | null> => {
+    if (!photoPath) return null;
+    if (photoPath.startsWith("data:image/")) return photoPath;
+    const supabase = getSupabaseClient();
+    if (!supabase) return null;
+    const { data, error } = await supabase.storage
+      .from("progress-photos")
+      .createSignedUrl(photoPath, 3600);
+    if (error || !data?.signedUrl) return null;
+    return data.signedUrl;
   };
 
   const addInflow = async (inflow: Omit<CashInflow, "id">) => {
@@ -687,6 +871,55 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
       inflows: [{ ...inflow, id }, ...prev.inflows],
     }));
     showToast("Dana masuk tercatat ke rekap kas proyek");
+  };
+
+  const updateInflow = async (
+    inflowId: string,
+    updates: Pick<CashInflow, "date" | "source" | "description" | "amount">
+  ) => {
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase
+          .from("cash_inflows")
+          .update({
+            inflow_date: updates.date,
+            source: updates.source,
+            description: updates.description,
+            amount: updates.amount,
+          })
+          .eq("id", inflowId);
+        if (error) {
+          showToast("Gagal memperbarui dana masuk", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      inflows: prev.inflows.map((i) => (i.id === inflowId ? { ...i, ...updates } : i)),
+    }));
+    showToast("Dana masuk diperbarui, saldo kas terhitung ulang");
+  };
+
+  const deleteInflow = async (inflowId: string) => {
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase.from("cash_inflows").delete().eq("id", inflowId);
+        if (error) {
+          showToast("Gagal menghapus dana masuk", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      inflows: prev.inflows.filter((i) => i.id !== inflowId),
+    }));
+    showToast("Dana masuk dihapus, saldo kas terhitung ulang", "info");
   };
 
   const recordSubconPayment = async (subconId: string, amount: number, date: string) => {
@@ -753,6 +986,58 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
       subcons: [{ ...subcon, id }, ...prev.subcons],
     }));
     showToast(`Kontrak subkon "${subcon.name}" berhasil ditambahkan`);
+  };
+
+  const updateSubconContract = async (
+    subconId: string,
+    updates: Pick<SubconContract, "name" | "scope" | "contractValue" | "paidAmount">
+  ) => {
+    const safePaid = Math.min(updates.contractValue, Math.max(0, updates.paidAmount));
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase
+          .from("subcon_contracts")
+          .update({
+            name: updates.name,
+            scope: updates.scope,
+            contract_value: updates.contractValue,
+            paid_amount: safePaid,
+          })
+          .eq("id", subconId);
+        if (error) {
+          showToast("Gagal memperbarui kontrak subkon", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      subcons: prev.subcons.map((s) =>
+        s.id === subconId ? { ...s, ...updates, paidAmount: safePaid } : s
+      ),
+    }));
+    showToast("Kontrak subkon diperbarui, sisa kewajiban terhitung ulang");
+  };
+
+  const deleteSubconContract = async (subconId: string) => {
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase.from("subcon_contracts").delete().eq("id", subconId);
+        if (error) {
+          showToast("Gagal menghapus kontrak subkon", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      subcons: prev.subcons.filter((s) => s.id !== subconId),
+    }));
+    showToast("Kontrak subkon dihapus, sisa kewajiban terhitung ulang", "info");
   };
 
   const createRoleGroup = async (name: string, perms: RolePermissions) => {
@@ -991,13 +1276,22 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
         setActiveProjectId,
         setActiveRoleGroupId,
         addProject,
+        updateProject,
         updateRapCategory,
         addExpense,
+        updateExpense,
+        deleteExpense,
         bulkImportExpenses,
         addProgressReport,
+        uploadProgressPhoto,
+        getSignedPhotoUrl,
         addInflow,
+        updateInflow,
+        deleteInflow,
         recordSubconPayment,
         addSubconContract,
+        updateSubconContract,
+        deleteSubconContract,
         createRoleGroup,
         updateRoleGroupPermission,
         deleteRoleGroup,

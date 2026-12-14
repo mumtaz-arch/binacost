@@ -160,6 +160,7 @@ export interface ProgressReport {
   physicalPct: number;
   notes: string;
   photoLabel: string;
+  photoPath?: string;
 }
 
 export interface CashInflow {
