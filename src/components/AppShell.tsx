@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   FolderPlus,
@@ -23,6 +22,7 @@ import {
 import { useCashFlow } from "@/context/CashFlowContext";
 import { COST_CATEGORIES, CostCategoryKey } from "@/types/costcontrol";
 import { StatusPill } from "./StatusPill";
+import { BinaCostLogo } from "./BinaCostLogo";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -200,25 +200,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Link
             href={isSuperAdmin ? "/super-admin" : "/"}
-            title={isSuperAdmin ? "CashFlow Admin" : "CashFlow"}
+            title={isSuperAdmin ? "BinaCost Admin" : "BinaCost"}
             className="flex items-center gap-3"
           >
-            <Image
-              src="/brand/cashflow-symbol-dark.svg"
-              alt="Logo CashFlow"
-              width={36}
-              height={36}
-              priority
-              className="h-9 w-9 rounded-lg shrink-0 ring-1 ring-white/15"
-            />
+            <BinaCostLogo variant="icon" theme="dark" className="shrink-0 ring-1 ring-white/15 rounded-[14px]" />
             {!collapsed && (
               <div className="min-w-0">
                 <div className="text-base font-bold tracking-tight text-white truncate">
                   {isSuperAdmin
-                    ? "CashFlow Admin"
+                    ? "BinaCost Admin"
                     : auth.isAuthenticated && auth.company
                     ? auth.company.name
-                    : "CashFlow"}
+                    : "BinaCost"}
                 </div>
                 <div className="text-[11px] text-emerald-200/80 truncate">
                   {isSuperAdmin
@@ -389,18 +382,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <Link
-                href="/"
+                href={isSuperAdmin ? "/super-admin" : "/"}
                 className="lg:hidden shrink-0 rounded-lg overflow-hidden"
-                aria-label="Beranda CashFlow"
+                aria-label="Beranda BinaCost"
               >
-                <Image
-                  src="/brand/cashflow-symbol-dark.svg"
-                  alt="Logo CashFlow"
-                  width={36}
-                  height={36}
-                  priority
-                  className="h-9 w-9"
-                />
+                <BinaCostLogo variant="icon" theme="light" />
               </Link>
 
               {isSuperAdmin ? (

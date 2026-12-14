@@ -6,6 +6,7 @@ import { useCashFlow } from "@/context/CashFlowContext";
 import { formatIDR } from "@/lib/calculations";
 import { CostCategoryKey } from "@/types/costcontrol";
 import { StatusPill } from "@/components/StatusPill";
+import { BinaCostLogo } from "@/components/BinaCostLogo";
 
 const GROUP_FILTERS = ["Semua", "Upah Kerja", "Konstruksi", "Overhead"] as const;
 
@@ -137,7 +138,7 @@ export default function CostControlPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `cost-control-${project.code.toLowerCase()}.csv`;
+    link.download = `BinaCost_CostControl_${project.code}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     showToast("Rekap 8 pos biaya berhasil diekspor ke CSV");
@@ -155,8 +156,9 @@ export default function CostControlPage() {
       <div className="hidden print:block border-b-2 border-[#132a23] pb-3 mb-4">
         <div className="flex items-start justify-between">
           <div>
+            <BinaCostLogo variant="full" theme="light" className="mb-2" />
             <div className="text-xs font-bold text-[#0f766e]">
-              LAPORAN COST CONTROL 8 POS BIAYA | CASHFLOW
+              LAPORAN COST CONTROL 8 POS BIAYA | BINACOST
             </div>
             <h1 className="text-xl font-bold text-[#132a23] mt-0.5">
               {project.code} : {project.name}

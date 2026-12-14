@@ -39,7 +39,7 @@ export default function DashboardPage() {
     return (
       <div className="rounded-xl bg-white border border-[#e4e7e2] p-8 sm:p-10 text-center max-w-xl mx-auto mt-8 space-y-4">
         <h1 className="text-xl font-bold text-[#132a23]">
-          Selamat datang di {auth.company?.name ?? "CashFlow"}
+          Selamat datang di {auth.company?.name ?? "BinaCost"}
         </h1>
         <p className="text-sm text-[#52605b]">
           Workspace Anda sudah aktif dengan masa pilot 30 hari. Buat proyek pertama melalui tombol Proyek Baru di kanan atas, atau muat 1 proyek contoh sesuai struktur Excel untuk mulai mencoba.

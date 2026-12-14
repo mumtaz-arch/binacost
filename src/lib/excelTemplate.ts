@@ -41,7 +41,7 @@ export function downloadUniformExcelTemplate(projectCode: string) {
   wsRef["!cols"] = [{ wch: 16 }, { wch: 16 }, { wch: 36 }];
   XLSX.utils.book_append_sheet(wb, wsRef, "KODE_POS_BIAYA");
 
-  XLSX.writeFile(wb, `template-pengeluaran-${projectCode.toLowerCase()}.xlsx`);
+  XLSX.writeFile(wb, `BinaCost_Template_Pengeluaran_${projectCode}.xlsx`);
 }
 
 function normalizeDateCell(raw: unknown): string {

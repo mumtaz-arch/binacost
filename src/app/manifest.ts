@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CashFlow - Cost Control Proyek Konstruksi",
-    short_name: "CashFlow",
+    name: "BinaCost - Cost Control Proyek Konstruksi",
+    short_name: "BinaCost",
     description:
-      "Pantau RAB vs RAP 8 pos biaya, pengeluaran harian, progres mingguan Site Manager, rekap kas, dan deteksi boncos dini.",
+      "Cost Control Proyek Konstruksi: Pantau RAB vs RAP & Deteksi Boncos Lebih Awal.",
     start_url: "/",
     scope: "/",
     display: "standalone",

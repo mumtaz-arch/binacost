@@ -2,11 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { useCashFlow } from "@/context/CashFlowContext";
+import { BinaCostLogo } from "@/components/BinaCostLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -42,7 +42,7 @@ export default function LoginPage() {
           return;
         }
         await refreshCloudData();
-        showToast("Berhasil masuk ke workspace CashFlow");
+        showToast("Berhasil masuk ke workspace BinaCost");
         router.push("/");
       } else {
         if (!companyName.trim() || !fullName.trim()) {
@@ -96,14 +96,7 @@ export default function LoginPage() {
         {/* Left Brand Context Panel */}
         <div className="md:col-span-5 bg-[#132a23] text-white p-7 sm:p-8 flex flex-col justify-between gap-8">
           <div>
-            <Image
-              src="/brand/cashflow-logo-dark.svg"
-              alt="CashFlow - Cost Control Konstruksi"
-              width={186}
-              height={42}
-              priority
-              className="h-10 w-auto"
-            />
+            <BinaCostLogo variant="full" theme="dark" />
 
             <h1 className="text-2xl font-bold tracking-tight mt-8 leading-snug">
               Kendalikan RAB vs RAP dan Cegah Boncos Lebih Awal

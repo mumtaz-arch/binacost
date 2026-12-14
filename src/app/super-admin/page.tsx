@@ -138,7 +138,7 @@ export default function SuperAdminPage() {
         <div>
           <p className="text-xs font-semibold text-[#0f766e]">PLATFORM CONTROL</p>
           <h1 className="text-2xl font-bold tracking-tight text-[#132a23] mt-0.5">
-            Super Admin | Monitoring Pelanggan CashFlow
+            Super Admin | Monitoring Pelanggan BinaCost
           </h1>
           <p className="text-sm text-[#52605b] mt-1">
             Pantau aktivitas proyek pilot, sisa hari uji coba, dan kontrol aktivasi langganan semua perusahaan.

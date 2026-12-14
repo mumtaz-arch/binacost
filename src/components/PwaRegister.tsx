@@ -59,13 +59,13 @@ export function PwaRegister() {
     <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 max-w-xs rounded-xl bg-white text-[#132a23] p-3.5 shadow-lg border border-[#d6dbd4] flex items-center gap-3 print:hidden">
       <Image
         src="/icons/icon-192x192.png"
-        alt="Ikon CashFlow"
+        alt="Ikon BinaCost"
         width={36}
         height={36}
         className="rounded-lg shrink-0"
       />
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-bold leading-tight">Install Aplikasi CashFlow</div>
+        <div className="text-xs font-bold leading-tight">Install Aplikasi BinaCost</div>
         <div className="text-[11px] text-[#52605b] mt-0.5">
           Akses cepat dari layar utama HP/laptop.
         </div>

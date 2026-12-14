@@ -1,11 +1,11 @@
-const CACHE_NAME = "cashflow-pwa-v1";
+const CACHE_NAME = "binacost-pwa-v1";
 const PRECACHE_URLS = [
   "/",
   "/manifest.webmanifest",
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png",
-  "/brand/cashflow-symbol-dark.svg",
-  "/brand/cashflow-logo-dark.svg",
+  "/brand/binacost-symbol-dark.svg",
+  "/brand/binacost-logo-horizontal.svg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -35,10 +35,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  // Never intercept Supabase API calls or cross-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigation so fresh data loads whenever online
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -52,7 +50,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static brand/icon assets
   if (url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(
       caches.match(request).then(

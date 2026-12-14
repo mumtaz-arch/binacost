@@ -157,7 +157,7 @@ export default function SettingsPage() {
           <div className="text-lg font-bold mt-0.5">
             {auth.isAuthenticated && auth.company
               ? auth.company.name
-              : "Preview Demo CashFlow (Belum Login)"}
+              : "Preview Demo BinaCost (Belum Login)"}
           </div>
           <p className="text-xs text-emerald-100/80 mt-1">
             {auth.isAuthenticated

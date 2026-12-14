@@ -18,16 +18,24 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://binacost.id").replace(/\/$/, "");
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://cashflow-costcontrol.vercel.app"),
-  title: "CashFlow | Cost Control & Monitoring Biaya Proyek Konstruksi",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "BinaCost | Cost Control Proyek Konstruksi",
+    template: "%s | BinaCost",
+  },
   description:
-    "Pantau RAB vs RAP di 8 pos biaya, pengeluaran harian, progres fisik mingguan Site Manager, rekap kas, sisa subkon, dan deteksi indikasi boncos dini.",
-  applicationName: "CashFlow",
+    "Cost Control Proyek Konstruksi: Pantau RAB vs RAP di 8 pos biaya, pengeluaran harian, progres mingguan Site Manager, rekap kas & subkon, serta deteksi boncos lebih awal.",
+  applicationName: "BinaCost",
+  alternates: {
+    canonical: "/",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "CashFlow",
+    title: "BinaCost",
   },
   icons: {
     icon: [
@@ -40,25 +48,25 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: "https://cashflow-costcontrol.vercel.app",
-    siteName: "CashFlow",
-    title: "CashFlow | Cost Control Proyek Konstruksi",
+    url: appUrl,
+    siteName: "BinaCost",
+    title: "BinaCost | Cost Control Proyek Konstruksi",
     description:
-      "Pantau RAB vs RAP 8 pos biaya, pengeluaran harian, progres mingguan, rekap kas & subkon, serta deteksi indikasi boncos dini.",
+      "Cost Control Proyek Konstruksi: Pantau RAB vs RAP & Deteksi Boncos Lebih Awal.",
     images: [
       {
         url: "/brand/og-banner.png",
         width: 1200,
         height: 630,
-        alt: "CashFlow - Cost Control Proyek Konstruksi",
+        alt: "BinaCost - Cost Control Proyek Konstruksi",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "CashFlow | Cost Control Proyek Konstruksi",
+    title: "BinaCost | Cost Control Proyek Konstruksi",
     description:
-      "Pantau RAB vs RAP 8 pos biaya, pengeluaran harian, progres mingguan, dan deteksi boncos dini.",
+      "Cost Control Proyek Konstruksi: Pantau RAB vs RAP & Deteksi Boncos Lebih Awal.",
     images: ["/brand/og-banner.png"],
   },
 };
