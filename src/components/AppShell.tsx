@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#f6f7f5] text-[#132a23] flex flex-col lg:flex-row">
       {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-[#132a23] text-white border-r border-[#1f3d33]">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-[#132a23] text-white border-r border-[#1f3d33] print:hidden">
         <div className="px-5 pt-6 pb-5 border-b border-white/10">
           <Link href="/" className="flex items-center gap-3">
             <Image
@@ -259,7 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Sticky Top Context Bar */}
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#e4e7e2]">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#e4e7e2] print:hidden">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <Link
@@ -340,7 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#e4e7e2] px-1 py-1.5"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#e4e7e2] px-1 py-1.5 print:hidden"
       >
         <div
           className="grid gap-1"
