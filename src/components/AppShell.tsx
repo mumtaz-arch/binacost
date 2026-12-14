@@ -29,6 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const {
     state,
+    hydrated,
     auth,
     activeRoleGroup,
     permissions,
@@ -43,7 +44,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useCashFlow();
 
   const isSuperAdmin =
-    auth.isAuthenticated && auth.email?.toLowerCase() === "mumtaz.ntt@gmail.com";
+    (auth.isAuthenticated && auth.email?.toLowerCase() === "mumtaz.ntt@gmail.com") ||
+    pathname === "/super-admin";
 
   useEffect(() => {
     if (isSuperAdmin && pathname !== "/super-admin" && pathname !== "/login") {
@@ -253,7 +255,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className={`border-t border-white/10 space-y-2.5 ${collapsed ? "p-3" : "p-4"}`}>
-          {auth.isAuthenticated ? (
+          {!hydrated ? (
+            <div className="h-10 rounded-lg bg-white/5 animate-pulse" aria-hidden="true" />
+          ) : auth.isAuthenticated ? (
             collapsed ? (
               <button
                 type="button"
