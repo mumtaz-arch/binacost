@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <rect width="800" height="800" fill="#132A23"/>
+  <rect x="240" y="170" width="320" height="320" rx="72" fill="#0F766E"/>
+  <g transform="translate(240, 170) scale(5)">
+    <rect x="16" y="15" width="9" height="34" rx="2.5" fill="#FFFFFF"/>
+    <path d="M27 15H38.5C43.2 15 47 18.4 47 22.8C47 27.1 43.2 30.5 38.5 30.5H27V15Z" fill="#A7F3D0"/>
+    <path d="M27 33H40C45 33 49 36.6 49 41C49 45.4 45 49 40 49H27V33Z" fill="#FFFFFF"/>
+    <rect x="31" y="20.5" width="7.5" height="4.5" rx="1.5" fill="#0F766E"/>
+    <rect x="31" y="38.5" width="9.5" height="5" rx="1.5" fill="#0F766E"/>
+  </g>
+  <text x="400" y="610" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="96" font-weight="700" letter-spacing="-2">
+    <tspan fill="#FFFFFF">Bina</tspan><tspan fill="#34D399">Cost</tspan>
+  </text>
+</svg>

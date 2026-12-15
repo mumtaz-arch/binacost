@@ -57,21 +57,21 @@ export const metadata: Metadata = {
       "Cost Control Proyek Konstruksi: Pantau RAB vs RAP & Deteksi Boncos Lebih Awal.",
     images: [
       {
-        url: `${appUrl}/brand/og-banner.png`,
-        secureUrl: `${appUrl}/brand/og-banner.png`,
-        width: 1200,
-        height: 630,
+        url: `${appUrl}/brand/og-logo.png`,
+        secureUrl: `${appUrl}/brand/og-logo.png`,
+        width: 800,
+        height: 800,
         type: "image/png",
-        alt: "BinaCost - Cost Control Proyek Konstruksi",
+        alt: "Logo BinaCost",
       },
     ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "BinaCost | Cost Control Proyek Konstruksi",
     description:
       "Cost Control Proyek Konstruksi: Pantau RAB vs RAP & Deteksi Boncos Lebih Awal.",
-    images: [`${appUrl}/brand/og-banner.png`],
+    images: [`${appUrl}/brand/og-logo.png`],
   },
 };
 
