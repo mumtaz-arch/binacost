@@ -18,7 +18,9 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://binacost.id").replace(/\/$/, "");
+const appUrl = (
+  process.env.NEXT_PUBLIC_APP_URL ?? "https://binacost.vercel.app"
+).replace(/\/$/, "");
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -55,9 +57,11 @@ export const metadata: Metadata = {
       "Cost Control Proyek Konstruksi: Pantau RAB vs RAP & Deteksi Boncos Lebih Awal.",
     images: [
       {
-        url: "/brand/og-banner.png",
+        url: `${appUrl}/brand/og-banner.png`,
+        secureUrl: `${appUrl}/brand/og-banner.png`,
         width: 1200,
         height: 630,
+        type: "image/png",
         alt: "BinaCost - Cost Control Proyek Konstruksi",
       },
     ],
@@ -67,7 +71,7 @@ export const metadata: Metadata = {
     title: "BinaCost | Cost Control Proyek Konstruksi",
     description:
       "Cost Control Proyek Konstruksi: Pantau RAB vs RAP & Deteksi Boncos Lebih Awal.",
-    images: ["/brand/og-banner.png"],
+    images: [`${appUrl}/brand/og-banner.png`],
   },
 };
 
