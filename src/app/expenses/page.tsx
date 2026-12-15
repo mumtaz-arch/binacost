@@ -21,6 +21,12 @@ import {
   parseExpenseWorkbook,
 } from "@/lib/excelTemplate";
 import { COST_CATEGORIES, CostCategoryKey, ExpenseEntry } from "@/types/costcontrol";
+import {
+  parsePositiveIDR,
+  useEscapeKey,
+  validateDateISO,
+  validateText,
+} from "@/lib/validators";
 
 export default function ExpensesPage() {
   const {
@@ -54,6 +60,11 @@ export default function ExpensesPage() {
   const [vendor, setVendor] = useState("");
   const [amount, setAmount] = useState("");
   const [formError, setFormError] = useState("");
+  const [savingExpense, setSavingExpense] = useState(false);
+
+  useEscapeKey(showAddModal, () => setShowAddModal(false));
+  useEscapeKey(Boolean(deleteTarget), () => setDeleteTarget(null));
+  useEscapeKey(showImportModal, () => setShowImportModal(false));
 
   const projectExpenses = useMemo(() => {
     if (!project) return [];
@@ -106,37 +117,46 @@ export default function ExpensesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numeric = Number(amount.replace(/[^0-9]/g, ""));
-    if (!description.trim() || !numeric || numeric <= 0) {
-      setFormError("Uraian pengeluaran dan nominal valid wajib diisi.");
-      return;
-    }
+    if (savingExpense) return;
+    setFormError("");
+
+    const vDate = validateDateISO(date, "Tanggal pengeluaran");
+    if (!vDate.ok) return setFormError(vDate.error);
+    const vDesc = validateText(description, "Uraian pengeluaran", 200);
+    if (!vDesc.ok) return setFormError(vDesc.error);
+    const vAmt = parsePositiveIDR(amount, "Nominal pengeluaran", 1000);
+    if (!vAmt.ok) return setFormError(vAmt.error);
 
     const meta = COST_CATEGORIES.find((c) => c.key === category)!;
-    if (editingExpense) {
-      await updateExpense(editingExpense.id, {
-        date,
-        code: meta.excelCode,
-        description: description.trim(),
-        category,
-        amount: numeric,
-        vendor: vendor.trim() || "Kas Lapangan",
-      });
-    } else {
-      await addExpense({
-        projectId: project.id,
-        date,
-        code: meta.excelCode,
-        description: description.trim(),
-        category,
-        amount: numeric,
-        vendor: vendor.trim() || "Kas Lapangan",
-        createdBy: activeRoleGroup.name,
-      });
-    }
+    setSavingExpense(true);
+    try {
+      if (editingExpense) {
+        await updateExpense(editingExpense.id, {
+          date: vDate.value,
+          code: meta.excelCode,
+          description: vDesc.value,
+          category,
+          amount: vAmt.value,
+          vendor: vendor.trim().slice(0, 100) || "Kas Lapangan",
+        });
+      } else {
+        await addExpense({
+          projectId: project.id,
+          date: vDate.value,
+          code: meta.excelCode,
+          description: vDesc.value,
+          category,
+          amount: vAmt.value,
+          vendor: vendor.trim().slice(0, 100) || "Kas Lapangan",
+          createdBy: activeRoleGroup.name,
+        });
+      }
 
-    setShowAddModal(false);
-    setEditingExpense(null);
+      setShowAddModal(false);
+      setEditingExpense(null);
+    } finally {
+      setSavingExpense(false);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -158,8 +178,12 @@ export default function ExpensesPage() {
         return;
       }
       setParsedRows(rows);
-    } catch {
-      setImportError("File tidak dapat dibaca. Pastikan formatnya .xlsx atau .csv sesuai template.");
+    } catch (err) {
+      setImportError(
+        err instanceof Error
+          ? err.message
+          : "File tidak dapat dibaca. Pastikan formatnya .xlsx atau .csv sesuai template."
+      );
       setParsedRows([]);
     }
   };
@@ -502,9 +526,14 @@ export default function ExpensesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white hover:bg-[#0d625c]"
+                  disabled={savingExpense}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white hover:bg-[#0d625c] disabled:opacity-60"
                 >
-                  {editingExpense ? "Simpan Perubahan" : "Simpan Pengeluaran"}
+                  {savingExpense
+                    ? "Menyimpan..."
+                    : editingExpense
+                    ? "Simpan Perubahan"
+                    : "Simpan Pengeluaran"}
                 </button>
               </div>
             </form>

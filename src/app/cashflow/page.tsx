@@ -5,6 +5,12 @@ import { ArrowDownLeft, Pencil, Plus, Trash2, Wallet, X } from "lucide-react";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { formatIDR } from "@/lib/calculations";
 import { CashInflow, SubconContract } from "@/types/costcontrol";
+import {
+  parsePositiveIDR,
+  useEscapeKey,
+  validateDateISO,
+  validateText,
+} from "@/lib/validators";
 
 export default function CashflowSubconPage() {
   const {
@@ -58,6 +64,14 @@ export default function CashflowSubconPage() {
   const [subValue, setSubValue] = useState("");
   const [subPaid, setSubPaid] = useState("0");
   const [deleteSubconTarget, setDeleteSubconTarget] = useState<SubconContract | null>(null);
+  const [modalError, setModalError] = useState("");
+  const [savingCash, setSavingCash] = useState(false);
+
+  useEscapeKey(showInflowModal, () => setShowInflowModal(false));
+  useEscapeKey(Boolean(paySubconId), () => setPaySubconId(null));
+  useEscapeKey(showSubconModal, () => setShowSubconModal(false));
+  useEscapeKey(Boolean(deleteInflowTarget), () => setDeleteInflowTarget(null));
+  useEscapeKey(Boolean(deleteSubconTarget), () => setDeleteSubconTarget(null));
 
   if (!activeMetrics || !project) {
     return (
@@ -97,37 +111,66 @@ export default function CashflowSubconPage() {
 
   const handleSaveInflow = async (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(inflowAmount.replace(/[^0-9]/g, ""));
-    if (!inflowDesc.trim() || !val || val <= 0) return;
+    if (savingCash) return;
+    setModalError("");
 
-    if (editingInflow) {
-      await updateInflow(editingInflow.id, {
-        date: inflowDate,
-        source: inflowSource,
-        description: inflowDesc.trim(),
-        amount: val,
-      });
-    } else {
-      await addInflow({
-        projectId: project.id,
-        date: inflowDate,
-        source: inflowSource,
-        description: inflowDesc.trim(),
-        amount: val,
-      });
+    const vDate = validateDateISO(inflowDate, "Tanggal dana masuk");
+    if (!vDate.ok) return setModalError(vDate.error);
+    const vDesc = validateText(inflowDesc, "Keterangan dana masuk", 180);
+    if (!vDesc.ok) return setModalError(vDesc.error);
+    const vAmt = parsePositiveIDR(inflowAmount, "Nominal dana masuk", 10_000);
+    if (!vAmt.ok) return setModalError(vAmt.error);
+
+    setSavingCash(true);
+    try {
+      if (editingInflow) {
+        await updateInflow(editingInflow.id, {
+          date: vDate.value,
+          source: inflowSource,
+          description: vDesc.value,
+          amount: vAmt.value,
+        });
+      } else {
+        await addInflow({
+          projectId: project.id,
+          date: vDate.value,
+          source: inflowSource,
+          description: vDesc.value,
+          amount: vAmt.value,
+        });
+      }
+      setShowInflowModal(false);
+      setEditingInflow(null);
+    } finally {
+      setSavingCash(false);
     }
-    setShowInflowModal(false);
-    setEditingInflow(null);
   };
 
   const handlePaySubcon = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!paySubconId) return;
-    const val = Number(payAmount.replace(/[^0-9]/g, ""));
-    if (!val || val <= 0) return;
-    await recordSubconPayment(paySubconId, val, payDate);
-    setPayAmount("");
-    setPaySubconId(null);
+    if (!paySubconId || !activeSubconForPay || savingCash) return;
+    setModalError("");
+
+    const vDate = validateDateISO(payDate, "Tanggal pembayaran");
+    if (!vDate.ok) return setModalError(vDate.error);
+    const vAmt = parsePositiveIDR(payAmount, "Nominal pembayaran", 1000);
+    if (!vAmt.ok) return setModalError(vAmt.error);
+
+    const sisa = activeSubconForPay.contractValue - activeSubconForPay.paidAmount;
+    if (vAmt.value > sisa) {
+      return setModalError(
+        `Nominal bayar melebihi sisa kewajiban (${formatIDR(sisa)}).`
+      );
+    }
+
+    setSavingCash(true);
+    try {
+      await recordSubconPayment(paySubconId, vAmt.value, vDate.value);
+      setPayAmount("");
+      setPaySubconId(null);
+    } finally {
+      setSavingCash(false);
+    }
   };
 
   const openAddSubcon = () => {
@@ -136,6 +179,7 @@ export default function CashflowSubconPage() {
     setSubScope("");
     setSubValue("");
     setSubPaid("0");
+    setModalError("");
     setShowSubconModal(true);
   };
 
@@ -145,34 +189,51 @@ export default function CashflowSubconPage() {
     setSubScope(sub.scope);
     setSubValue(String(sub.contractValue));
     setSubPaid(String(sub.paidAmount));
+    setModalError("");
     setShowSubconModal(true);
   };
 
   const handleSaveSubcon = async (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(subValue.replace(/[^0-9]/g, ""));
-    const paid = Number(subPaid.replace(/[^0-9]/g, "")) || 0;
-    if (!subName.trim() || !subScope.trim() || !val || val <= 0) return;
+    if (savingCash) return;
+    setModalError("");
 
-    if (editingSubcon) {
-      await updateSubconContract(editingSubcon.id, {
-        name: subName.trim(),
-        scope: subScope.trim(),
-        contractValue: val,
-        paidAmount: paid,
-      });
-    } else {
-      await addSubconContract({
-        projectId: project.id,
-        name: subName.trim(),
-        scope: subScope.trim(),
-        contractValue: val,
-        paidAmount: Math.min(val, paid),
-        lastPaymentDate: new Date().toISOString().slice(0, 10),
-      });
+    const vName = validateText(subName, "Nama mandor/subkon", 100);
+    if (!vName.ok) return setModalError(vName.error);
+    const vScope = validateText(subScope, "Lingkup pekerjaan", 150);
+    if (!vScope.ok) return setModalError(vScope.error);
+    const vVal = parsePositiveIDR(subValue, "Nilai kontrak", 100_000);
+    if (!vVal.ok) return setModalError(vVal.error);
+
+    const paid = Number(subPaid.replace(/[^0-9]/g, "")) || 0;
+    if (paid < 0 || paid > vVal.value) {
+      return setModalError("Nominal sudah dibayar tidak boleh melebihi nilai kontrak.");
     }
-    setShowSubconModal(false);
-    setEditingSubcon(null);
+
+    setSavingCash(true);
+    try {
+      if (editingSubcon) {
+        await updateSubconContract(editingSubcon.id, {
+          name: vName.value,
+          scope: vScope.value,
+          contractValue: vVal.value,
+          paidAmount: paid,
+        });
+      } else {
+        await addSubconContract({
+          projectId: project.id,
+          name: vName.value,
+          scope: vScope.value,
+          contractValue: vVal.value,
+          paidAmount: paid,
+          lastPaymentDate: new Date().toISOString().slice(0, 10),
+        });
+      }
+      setShowSubconModal(false);
+      setEditingSubcon(null);
+    } finally {
+      setSavingCash(false);
+    }
   };
 
   return (
@@ -497,6 +558,11 @@ export default function CashflowSubconPage() {
                   className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
                 />
               </div>
+              {modalError && (
+                <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {modalError}
+                </p>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -573,6 +639,11 @@ export default function CashflowSubconPage() {
                   className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
                 />
               </div>
+              {modalError && (
+                <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {modalError}
+                </p>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -676,6 +747,11 @@ export default function CashflowSubconPage() {
                   </div>
                 )}
               </div>
+              {modalError && (
+                <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {modalError}
+                </p>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

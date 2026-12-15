@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { RolePermissions } from "@/types/costcontrol";
+import { useEscapeKey, validateEmail, validateText } from "@/lib/validators";
 
 const PERMISSION_META: { key: keyof RolePermissions; label: string }[] = [
   { key: "canViewMargin", label: "Lihat Margin & SPK" },
@@ -65,6 +66,7 @@ export default function SettingsPage() {
 
   const [showNewRole, setShowNewRole] = useState(false);
   const [roleName, setRoleName] = useState("");
+  const [roleError, setRoleError] = useState("");
   const [newPerms, setNewPerms] = useState<RolePermissions>({
     canViewMargin: false,
     canEditSpkRap: false,
@@ -84,10 +86,22 @@ export default function SettingsPage() {
   const [memberLoading, setMemberLoading] = useState(false);
   const [memberError, setMemberError] = useState("");
 
+  useEscapeKey(showNewRole, () => setShowNewRole(false));
+  useEscapeKey(showNewMember, () => setShowNewMember(false));
+
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!roleName.trim()) return;
-    await createRoleGroup(roleName.trim(), newPerms);
+    setRoleError("");
+    const vRole = validateText(roleName, "Nama role group", 40);
+    if (!vRole.ok) return setRoleError(vRole.error);
+    if (
+      state.roleGroups.some(
+        (r) => r.name.toLowerCase() === vRole.value.toLowerCase()
+      )
+    ) {
+      return setRoleError(`Role "${vRole.value}" sudah ada di workspace ini.`);
+    }
+    await createRoleGroup(vRole.value, newPerms);
     setRoleName("");
     setShowNewRole(false);
   };
@@ -104,11 +118,20 @@ export default function SettingsPage() {
   const handleCreateMember = async (e: React.FormEvent) => {
     e.preventDefault();
     setMemberError("");
+
+    const vName = validateText(memberName, "Nama lengkap", 100);
+    if (!vName.ok) return setMemberError(vName.error);
+    const vEmail = validateEmail(memberEmail);
+    if (!vEmail.ok) return setMemberError(vEmail.error);
+    if (memberPassword.length < 6 || memberPassword.length > 72) {
+      return setMemberError("Kata sandi harus antara 6 sampai 72 karakter.");
+    }
+
     setMemberLoading(true);
     try {
       const res = await addTeamMember({
-        fullName: memberName,
-        email: memberEmail,
+        fullName: vName.value,
+        email: vEmail.value,
         password: memberPassword,
         roleGroupId: memberRoleId || state.roleGroups[0]?.id || "",
       });
@@ -442,6 +465,12 @@ export default function SettingsPage() {
                   </label>
                 ))}
               </fieldset>
+
+              {roleError && (
+                <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-800">
+                  {roleError}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

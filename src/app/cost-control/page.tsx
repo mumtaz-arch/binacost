@@ -8,6 +8,7 @@ import { CostCategoryKey } from "@/types/costcontrol";
 import { StatusPill } from "@/components/StatusPill";
 import { BinaCostLogo } from "@/components/BinaCostLogo";
 import { exportCostControlExcel } from "@/lib/excelTemplate";
+import { MAX_IDR_AMOUNT, parsePositiveIDR, useEscapeKey, validateText } from "@/lib/validators";
 
 const GROUP_FILTERS = ["Semua", "Upah Kerja", "Konstruksi", "Overhead"] as const;
 
@@ -31,6 +32,10 @@ export default function CostControlPage() {
   const [pPph, setPPph] = useState("");
   const [pThreshold, setPThreshold] = useState("");
   const [pStatus, setPStatus] = useState<"aktif" | "selesai">("aktif");
+  const [editProjError, setEditProjError] = useState("");
+  const [savingProj, setSavingProj] = useState(false);
+
+  useEscapeKey(showEditProject, () => setShowEditProject(false));
 
   if (!activeMetrics) {
     return (
@@ -53,10 +58,17 @@ export default function CostControlPage() {
   };
 
   const saveEdit = (key: CostCategoryKey) => {
-    const num = Number(editValue.replace(/[^0-9]/g, ""));
-    if (!Number.isNaN(num) && num >= 0) {
-      updateRapCategory(project.id, key, num);
+    const cleaned = editValue.trim();
+    if (cleaned.includes("-")) {
+      showToast("Target RAP tidak boleh bernilai negatif", "info");
+      return;
     }
+    const num = Math.round(Number(cleaned.replace(/[^0-9.]/g, "")));
+    if (!Number.isFinite(num) || num < 0 || num > MAX_IDR_AMOUNT) {
+      showToast("Target RAP harus antara Rp 0 sampai Rp 999 Miliar", "info");
+      return;
+    }
+    updateRapCategory(project.id, key, num);
     setEditingKey(null);
   };
 
@@ -76,15 +88,35 @@ export default function CostControlPage() {
 
   const handleSaveProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    const nextSpk = Number(pSpk.replace(/[^0-9]/g, ""));
+    if (savingProj) return;
+    setEditProjError("");
+
+    const vName = validateText(pName, "Nama proyek", 120);
+    if (!vName.ok) return setEditProjError(vName.error);
+    const vClient = validateText(pClient, "Nama klien", 100);
+    if (!vClient.ok) return setEditProjError(vClient.error);
+    const vSpk = parsePositiveIDR(pSpk, "Nilai SPK", 1_000_000);
+    if (!vSpk.ok) return setEditProjError(vSpk.error);
+
     const nextPpn = Number(pPpn);
     const nextPph = Number(pPph);
     const nextThreshold = Number(pThreshold);
 
-    if (!pName.trim() || !pClient.trim() || !nextSpk || nextSpk <= 0) return;
+    if (!Number.isFinite(nextPpn) || nextPpn < 0 || nextPpn > 30) {
+      return setEditProjError("Tarif PPN harus antara 0% sampai 30%.");
+    }
+    if (!Number.isFinite(nextPph) || nextPph < 0 || nextPph > 30) {
+      return setEditProjError("Tarif PPH harus antara 0% sampai 30%.");
+    }
+    if (nextPpn + nextPph >= 50) {
+      return setEditProjError("Total potongan PPN + PPH tidak wajar (harus di bawah 50%).");
+    }
+    if (!Number.isFinite(nextThreshold) || nextThreshold < 50 || nextThreshold > 100) {
+      return setEditProjError("Ambang alert waspada harus antara 50% sampai 100%.");
+    }
 
     const financeChanged =
-      nextSpk !== project.spkValue ||
+      vSpk.value !== project.spkValue ||
       nextPpn !== project.ppnRate ||
       nextPph !== project.pphRate;
 
@@ -93,22 +125,24 @@ export default function CostControlPage() {
       return;
     }
 
-    await updateProject(project.id, {
-      name: pName.trim(),
-      client: pClient.trim(),
-      location: pLocation.trim(),
-      siteManager: pSiteManager.trim(),
-      spkValue: nextSpk,
-      ppnRate: Number.isFinite(nextPpn) ? nextPpn : project.ppnRate,
-      pphRate: Number.isFinite(nextPph) ? nextPph : project.pphRate,
-      alertThresholdPct:
-        Number.isFinite(nextThreshold) && nextThreshold >= 50 && nextThreshold <= 100
-          ? nextThreshold
-          : project.alertThresholdPct,
-      status: pStatus,
-    });
-    setConfirmFinanceChange(false);
-    setShowEditProject(false);
+    setSavingProj(true);
+    try {
+      await updateProject(project.id, {
+        name: vName.value,
+        client: vClient.value,
+        location: pLocation.trim().slice(0, 100),
+        siteManager: pSiteManager.trim().slice(0, 80),
+        spkValue: vSpk.value,
+        ppnRate: nextPpn,
+        pphRate: nextPph,
+        alertThresholdPct: nextThreshold,
+        status: pStatus,
+      });
+      setConfirmFinanceChange(false);
+      setShowEditProject(false);
+    } finally {
+      setSavingProj(false);
+    }
   };
 
   const handleExportExcel = () => {
@@ -595,6 +629,12 @@ export default function CostControlPage() {
                 </div>
               </div>
 
+              {editProjError && (
+                <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {editProjError}
+                </p>
+              )}
+
               {confirmFinanceChange && (
                 <div className="rounded-lg bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 flex items-start gap-2.5">
                   <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
@@ -617,13 +657,18 @@ export default function CostControlPage() {
                 </button>
                 <button
                   type="submit"
-                  className={`px-4 py-2 rounded-lg text-sm font-semibold text-white ${
+                  disabled={savingProj}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-60 ${
                     confirmFinanceChange
                       ? "bg-amber-600 hover:bg-amber-700"
                       : "bg-[#0f766e] hover:bg-[#0d625c]"
                   }`}
                 >
-                  {confirmFinanceChange ? "Ya, Konfirmasi & Simpan" : "Simpan Perubahan"}
+                  {savingProj
+                    ? "Menyimpan..."
+                    : confirmFinanceChange
+                    ? "Ya, Konfirmasi & Simpan"
+                    : "Simpan Perubahan"}
                 </button>
               </div>
             </form>

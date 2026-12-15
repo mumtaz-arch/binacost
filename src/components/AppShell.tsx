@@ -23,6 +23,7 @@ import { useCashFlow } from "@/context/CashFlowContext";
 import { COST_CATEGORIES, CostCategoryKey } from "@/types/costcontrol";
 import { StatusPill } from "./StatusPill";
 import { BinaCostLogo } from "./BinaCostLogo";
+import { parsePositiveIDR, useEscapeKey, validateText } from "@/lib/validators";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -78,6 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const [showNewProject, setShowNewProject] = useState(false);
+  const [savingProject, setSavingProject] = useState(false);
   const [formName, setFormName] = useState("");
   const [formClient, setFormClient] = useState("");
   const [formLocation, setFormLocation] = useState("");
@@ -85,6 +87,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [formSpk, setFormSpk] = useState("950000000");
   const [formRapPct, setFormRapPct] = useState("78");
   const [formError, setFormError] = useState("");
+
+  useEscapeKey(showNewProject, () => setShowNewProject(false));
 
   // Full-bleed standalone layout for /login
   if (pathname === "/login") {
@@ -137,14 +141,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    const spk = Number(formSpk.replace(/[^0-9]/g, ""));
+    if (savingProject) return;
+    setFormError("");
+
+    const vName = validateText(formName, "Nama proyek", 120);
+    if (!vName.ok) return setFormError(vName.error);
+    const vClient = validateText(formClient, "Nama klien", 100);
+    if (!vClient.ok) return setFormError(vClient.error);
+    const vSpk = parsePositiveIDR(formSpk, "Nilai SPK", 1_000_000);
+    if (!vSpk.ok) return setFormError(vSpk.error);
+
     const rapPct = Number(formRapPct);
-    if (!formName.trim() || !formClient.trim() || !spk || spk <= 0) {
-      setFormError("Nama proyek, klien, dan nilai SPK wajib diisi dengan angka valid.");
-      return;
+    if (!Number.isFinite(rapPct) || rapPct < 40 || rapPct > 95) {
+      return setFormError("Target Total RAP harus antara 40% sampai 95% dari SPK.");
     }
 
-    const totalRapTarget = Math.round((spk * Math.min(95, Math.max(40, rapPct))) / 100);
+    const totalRapTarget = Math.round((vSpk.value * rapPct) / 100);
     const weights: Record<CostCategoryKey, number> = {
       upah_borong_bangunan: 0.27,
       upah_harian: 0.05,
@@ -161,30 +173,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       rapByCategory[c.key] = Math.round(totalRapTarget * weights[c.key]);
     });
 
-    await addProject({
-      code: `PRJ-${2601 + state.projects.length}`,
-      name: formName.trim(),
-      client: formClient.trim(),
-      location: formLocation.trim() || "Jabodetabek",
-      siteManager: formSiteManager.trim() || "Tim Lapangan",
-      lt: 150,
-      lb: 200,
-      spkValue: spk,
-      ppnRate: 11,
-      pphRate: 2,
-      alertThresholdPct: 90,
-      startDate: new Date().toISOString().slice(0, 10),
-      targetEndDate: "2027-06-30",
-      status: "aktif",
-      rapByCategory,
-    });
+    setSavingProject(true);
+    try {
+      await addProject({
+        code: `PRJ-${2601 + state.projects.length}`,
+        name: vName.value,
+        client: vClient.value,
+        location: formLocation.trim().slice(0, 100) || "Jabodetabek",
+        siteManager: formSiteManager.trim().slice(0, 80) || "Tim Lapangan",
+        lt: 150,
+        lb: 200,
+        spkValue: vSpk.value,
+        ppnRate: 11,
+        pphRate: 2,
+        alertThresholdPct: 90,
+        startDate: new Date().toISOString().slice(0, 10),
+        targetEndDate: "2027-06-30",
+        status: "aktif",
+        rapByCategory,
+      });
 
-    setFormName("");
-    setFormClient("");
-    setFormLocation("");
-    setFormSiteManager("");
-    setFormError("");
-    setShowNewProject(false);
+      setFormName("");
+      setFormClient("");
+      setFormLocation("");
+      setFormSiteManager("");
+      setFormError("");
+      setShowNewProject(false);
+    } finally {
+      setSavingProject(false);
+    }
   };
 
   return (
@@ -634,9 +651,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white hover:bg-[#0d625c]"
+                  disabled={savingProject}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#0f766e] text-white hover:bg-[#0d625c] disabled:opacity-60"
                 >
-                  Simpan Proyek
+                  {savingProject ? "Menyimpan..." : "Simpan Proyek"}
                 </button>
               </div>
             </form>

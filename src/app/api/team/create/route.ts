@@ -91,11 +91,17 @@ export async function POST(request: NextRequest) {
   const password = body.password ?? "";
   const roleGroupId = (body.roleGroupId ?? "").trim();
 
-  if (!fullName || !email || password.length < 6 || !roleGroupId) {
-    return NextResponse.json(
-      { error: "Nama, email, kata sandi (minimal 6 karakter), dan role group wajib diisi." },
-      { status: 400 }
-    );
+  if (!fullName || fullName.length > 100) {
+    return NextResponse.json({ error: "Nama lengkap wajib diisi (maks 100 karakter)." }, { status: 400 });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 150) {
+    return NextResponse.json({ error: "Format email tidak valid." }, { status: 400 });
+  }
+  if (password.length < 6 || password.length > 72) {
+    return NextResponse.json({ error: "Kata sandi harus 6 sampai 72 karakter." }, { status: 400 });
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(roleGroupId)) {
+    return NextResponse.json({ error: "Format role group tidak valid." }, { status: 400 });
   }
 
   // 4. Verify target role belongs to the same company

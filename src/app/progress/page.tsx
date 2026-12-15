@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Camera, CheckCircle2, Eye, HardHat, X } from "lucide-react";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { formatIDR } from "@/lib/calculations";
 import { compressImageForUpload } from "@/lib/imageCompress";
+import { useEscapeKey, validateDateISO, validateText } from "@/lib/validators";
 
 export default function ProgressPage() {
   const {
@@ -33,6 +34,13 @@ export default function ProgressPage() {
   const [physicalPct, setPhysicalPct] = useState<number>(Math.min(100, currentPct + 4));
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [formError, setFormError] = useState("");
+
+  // Sync slider whenever user switches active project or saves a new report
+  useEffect(() => {
+    setPhysicalPct(Math.min(100, currentPct + 4));
+    setFormError("");
+  }, [project?.id, currentPct]);
 
   // Optional compressed photo state (Q3)
   const [preparedPhoto, setPreparedPhoto] = useState<{
@@ -47,6 +55,8 @@ export default function ProgressPage() {
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [viewerTitle, setViewerTitle] = useState("");
   const [loadingPhotoId, setLoadingPhotoId] = useState<string | null>(null);
+
+  useEscapeKey(Boolean(viewerUrl), () => setViewerUrl(null));
 
   if (!activeMetrics || !project) {
     return (
@@ -78,7 +88,14 @@ export default function ProgressPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!notes.trim()) return;
+    if (submitting) return;
+    setFormError("");
+
+    const vDate = validateDateISO(date, "Tanggal laporan");
+    if (!vDate.ok) return setFormError(vDate.error);
+    const vNotes = validateText(notes, "Catatan pekerjaan lapangan", 500);
+    if (!vNotes.ok) return setFormError(vNotes.error);
+
     setSubmitting(true);
     try {
       let photoPath = "";
@@ -100,10 +117,10 @@ export default function ProgressPage() {
       await addProgressReport({
         projectId: project.id,
         weekNumber: nextWeek,
-        date,
+        date: vDate.value,
         reportedBy: project.siteManager,
         physicalPct: Math.min(100, Math.max(0, physicalPct)),
-        notes: notes.trim(),
+        notes: vNotes.value,
         photoLabel: photoLabel || "Tanpa lampiran foto",
         photoPath,
       });
@@ -279,6 +296,12 @@ export default function ProgressPage() {
                 </p>
               )}
             </div>
+
+              {formError && (
+                <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {formError}
+                </p>
+              )}
 
             <button
               type="submit"

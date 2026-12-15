@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { COST_CATEGORIES, CostCategoryKey } from "@/types/costcontrol";
 import { ProjectMetrics } from "@/lib/calculations";
+import { MAX_EXCEL_FILE_BYTES, MAX_EXCEL_ROWS, MAX_IDR_AMOUNT } from "@/lib/validators";
 
 export interface ParsedExpenseRow {
   rowNumber: number;
@@ -172,6 +173,9 @@ function matchCategory(rawCodeOrName: string) {
 }
 
 export async function parseExpenseWorkbook(file: File): Promise<ParsedExpenseRow[]> {
+  if (file.size > MAX_EXCEL_FILE_BYTES) {
+    throw new Error("Ukuran file Excel terlalu besar (maksimal 5 MB).");
+  }
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: "array" });
   const firstSheetName = wb.SheetNames[0];
@@ -180,6 +184,9 @@ export async function parseExpenseWorkbook(file: File): Promise<ParsedExpenseRow
   const ws = wb.Sheets[firstSheetName];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
   if (rows.length <= 1) return [];
+  if (rows.length - 1 > MAX_EXCEL_ROWS) {
+    throw new Error(`Maksimal ${MAX_EXCEL_ROWS} baris per sekali import agar proses tetap cepat.`);
+  }
 
   const results: ParsedExpenseRow[] = [];
 
@@ -212,6 +219,11 @@ export async function parseExpenseWorkbook(file: File): Promise<ParsedExpenseRow
     }
     if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
       errors.push("Nominal harus angka positif");
+    } else if (rawAmount > MAX_IDR_AMOUNT) {
+      errors.push("Nominal melebihi batas maksimum (Rp 999 Miliar)");
+    }
+    if (description.length > 200) {
+      errors.push("Uraian maksimal 200 karakter");
     }
 
     results.push({
