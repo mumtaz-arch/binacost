@@ -13,7 +13,7 @@
   <text x="298" y="166" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-weight="700" fill="#34D399">Cost</text>
   <text x="112" y="276" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700" fill="#FFFFFF">Cost Control Proyek Konstruksi</text>
   <text x="112" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="400" fill="#D1FAE5">Pantau RAB vs RAP di 8 Pos Biaya &amp; Deteksi Boncos Lebih Awal.</text>
-  <text x="112" y="378" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#6EE7B7">binacost.id</text>
+  <text x="112" y="378" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#6EE7B7">binacost.web.id</text>
   <rect x="112" y="438" width="230" height="54" rx="12" fill="#0F766E"/>
   <text x="142" y="472" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">8 Pos Biaya RAP</text>
   <rect x="360" y="438" width="260" height="54" rx="12" fill="#1F4337" stroke="#34D399" stroke-width="1.5"/>

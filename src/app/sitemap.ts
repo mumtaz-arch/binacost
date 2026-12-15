@@ -2,8 +2,11 @@ import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://binacost.vercel.app"
-  ).replace(/\/$/, "");
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://binacost.web.id"
+  )
+    .replace(/[^\x20-\x7E]/g, "")
+    .trim()
+    .replace(/\/$/, "");
   const lastModified = new Date();
   return [
     {
