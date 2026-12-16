@@ -69,6 +69,7 @@ interface CashFlowContextValue {
     >
   ) => Promise<void>;
   updateRapCategory: (projectId: string, key: CostCategoryKey, amount: number) => Promise<void>;
+  deleteProject: (projectId: string) => Promise<void>;
   addExpense: (expense: Omit<ExpenseEntry, "id">) => Promise<void>;
   updateExpense: (
     expenseId: string,
@@ -1223,26 +1224,133 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
     return { ok: true };
   };
 
+  const deleteProject = async (projectId: string) => {
+    const target = state.projects.find((p) => p.id === projectId);
+    if (!target) return;
+
+    if (auth.isAuthenticated) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        const { error } = await supabase.from("projects").delete().eq("id", projectId);
+        if (error) {
+          showToast("Gagal menghapus proyek. Pastikan akun memiliki izin Ubah SPK & RAP.", "info");
+          return;
+        }
+      }
+    }
+
+    setState((prev) => {
+      const remainingProjects = prev.projects.filter((p) => p.id !== projectId);
+      return {
+        ...prev,
+        projects: remainingProjects,
+        expenses: prev.expenses.filter((e) => e.projectId !== projectId),
+        progressReports: prev.progressReports.filter((r) => r.projectId !== projectId),
+        inflows: prev.inflows.filter((i) => i.projectId !== projectId),
+        subcons: prev.subcons.filter((s) => s.projectId !== projectId),
+        activeProjectId:
+          prev.activeProjectId === projectId
+            ? remainingProjects[0]?.id ?? ""
+            : prev.activeProjectId,
+      };
+    });
+    showToast(`Proyek "${target.name}" berhasil dihapus`, "info");
+  };
+
   const seedSampleProjectToCloud = async () => {
     if (!auth.isAuthenticated || !auth.company) return;
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
     const sample = SEED_STATE.projects[0];
-    await addProject({
-      code: sample.code,
-      name: sample.name,
-      client: sample.client,
-      location: sample.location,
-      siteManager: sample.siteManager,
-      lt: sample.lt,
-      lb: sample.lb,
-      spkValue: sample.spkValue,
-      ppnRate: sample.ppnRate,
-      pphRate: sample.pphRate,
-      rapByCategory: sample.rapByCategory,
-      startDate: sample.startDate,
-      targetEndDate: sample.targetEndDate,
-      alertThresholdPct: sample.alertThresholdPct,
-      status: sample.status,
-    });
+    const companyId = auth.company.id;
+
+    const { data: createdProject, error: projErr } = await supabase
+      .from("projects")
+      .insert({
+        company_id: companyId,
+        code: sample.code,
+        name: `${sample.name} (Contoh)`,
+        client: sample.client,
+        location: sample.location,
+        site_manager: sample.siteManager,
+        lt: sample.lt,
+        lb: sample.lb,
+        spk_value: sample.spkValue,
+        ppn_rate: sample.ppnRate,
+        pph_rate: sample.pphRate,
+        rap_by_category: sample.rapByCategory,
+        alert_threshold_pct: sample.alertThresholdPct,
+        start_date: sample.startDate,
+        target_end_date: sample.targetEndDate,
+        status: sample.status,
+      })
+      .select("id")
+      .single();
+
+    if (projErr || !createdProject) {
+      showToast("Gagal memuat proyek contoh ke cloud", "info");
+      return;
+    }
+
+    const projectId = createdProject.id as string;
+    const sampleExpenses = SEED_STATE.expenses
+      .filter((e) => e.projectId === sample.id)
+      .map((e) => ({
+        company_id: companyId,
+        project_id: projectId,
+        expense_date: e.date,
+        code: e.code,
+        description: e.description,
+        category: e.category,
+        amount: e.amount,
+        vendor: e.vendor,
+        created_by: e.createdBy,
+      }));
+    const sampleProgress = SEED_STATE.progressReports
+      .filter((r) => r.projectId === sample.id)
+      .map((r) => ({
+        company_id: companyId,
+        project_id: projectId,
+        week_number: r.weekNumber,
+        report_date: r.date,
+        reported_by: r.reportedBy,
+        physical_pct: r.physicalPct,
+        notes: r.notes,
+        photo_label: r.photoLabel ?? null,
+      }));
+    const sampleInflows = SEED_STATE.inflows
+      .filter((i) => i.projectId === sample.id)
+      .map((i) => ({
+        company_id: companyId,
+        project_id: projectId,
+        inflow_date: i.date,
+        source: i.source,
+        description: i.description,
+        amount: i.amount,
+      }));
+    const sampleSubcons = SEED_STATE.subcons
+      .filter((s) => s.projectId === sample.id)
+      .map((s) => ({
+        company_id: companyId,
+        project_id: projectId,
+        name: s.name,
+        scope: s.scope,
+        contract_value: s.contractValue,
+        paid_amount: s.paidAmount,
+        last_payment_date: s.lastPaymentDate,
+      }));
+
+    await Promise.all([
+      sampleExpenses.length ? supabase.from("expenses").insert(sampleExpenses) : Promise.resolve(),
+      sampleProgress.length ? supabase.from("progress_reports").insert(sampleProgress) : Promise.resolve(),
+      sampleInflows.length ? supabase.from("cash_inflows").insert(sampleInflows) : Promise.resolve(),
+      sampleSubcons.length ? supabase.from("subcon_contracts").insert(sampleSubcons) : Promise.resolve(),
+    ]);
+
+    await loadCloudWorkspace();
+    setState((prev) => ({ ...prev, activeProjectId: projectId }));
+    showToast("Proyek contoh lengkap dimuat (bisa dihapus kapan saja di Edit Proyek)");
   };
 
   const signOut = async () => {
@@ -1277,6 +1385,7 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
         setActiveRoleGroupId,
         addProject,
         updateProject,
+        deleteProject,
         updateRapCategory,
         addExpense,
         updateExpense,

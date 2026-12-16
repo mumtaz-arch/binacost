@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertTriangle, Check, Download, Pencil, Printer, SlidersHorizontal, X } from "lucide-react";
+import { AlertTriangle, Check, Download, Pencil, Printer, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { formatIDR } from "@/lib/calculations";
 import { CostCategoryKey } from "@/types/costcontrol";
@@ -13,7 +13,7 @@ import { MAX_IDR_AMOUNT, parsePositiveIDR, useEscapeKey, validateText } from "@/
 const GROUP_FILTERS = ["Semua", "Upah Kerja", "Konstruksi", "Overhead"] as const;
 
 export default function CostControlPage() {
-  const { activeMetrics, permissions, updateRapCategory, updateProject, showToast } =
+  const { activeMetrics, permissions, updateRapCategory, updateProject, deleteProject, showToast } =
     useCashFlow();
 
   const [groupFilter, setGroupFilter] = useState<(typeof GROUP_FILTERS)[number]>("Semua");
@@ -34,8 +34,13 @@ export default function CostControlPage() {
   const [pStatus, setPStatus] = useState<"aktif" | "selesai">("aktif");
   const [editProjError, setEditProjError] = useState("");
   const [savingProj, setSavingProj] = useState(false);
+  const [confirmDeleteProj, setConfirmDeleteProj] = useState(false);
+  const [deletingProj, setDeletingProj] = useState(false);
 
-  useEscapeKey(showEditProject, () => setShowEditProject(false));
+  useEscapeKey(showEditProject, () => {
+    setShowEditProject(false);
+    setConfirmDeleteProj(false);
+  });
 
   if (!activeMetrics) {
     return (
@@ -647,30 +652,81 @@ export default function CostControlPage() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowEditProject(false)}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-[#52605b]"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingProj}
-                  className={`px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-60 ${
-                    confirmFinanceChange
-                      ? "bg-amber-600 hover:bg-amber-700"
-                      : "bg-[#0f766e] hover:bg-[#0d625c]"
-                  }`}
-                >
-                  {savingProj
-                    ? "Menyimpan..."
-                    : confirmFinanceChange
-                    ? "Ya, Konfirmasi & Simpan"
-                    : "Simpan Perubahan"}
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#eef0ec]">
+                <div>
+                  {!confirmDeleteProj ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteProj(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Hapus Proyek
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={deletingProj}
+                        onClick={async () => {
+                          setDeletingProj(true);
+                          try {
+                            await deleteProject(project.id);
+                            setConfirmDeleteProj(false);
+                            setShowEditProject(false);
+                          } finally {
+                            setDeletingProj(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {deletingProj ? "Menghapus..." : "Ya, Hapus Permanen"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteProj(false)}
+                        className="px-2.5 py-2 rounded-lg text-xs font-semibold text-[#52605b] hover:bg-[#f6f7f5]"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowEditProject(false);
+                      setConfirmDeleteProj(false);
+                    }}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold text-[#52605b]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingProj || deletingProj}
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-60 ${
+                      confirmFinanceChange
+                        ? "bg-amber-600 hover:bg-amber-700"
+                        : "bg-[#0f766e] hover:bg-[#0d625c]"
+                    }`}
+                  >
+                    {savingProj
+                      ? "Menyimpan..."
+                      : confirmFinanceChange
+                      ? "Ya, Konfirmasi & Simpan"
+                      : "Simpan Perubahan"}
+                  </button>
+                </div>
               </div>
+              {confirmDeleteProj && (
+                <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  Menghapus proyek ini akan menghapus seluruh pengeluaran, laporan progres, kas masuk, dan data subkon di proyek ini secara permanen.
+                </p>
+              )}
             </form>
           </div>
         </div>
