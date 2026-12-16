@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
+  Eye,
+  EyeOff,
   LogIn,
   Plus,
   RotateCcw,
@@ -82,6 +84,7 @@ export default function SettingsPage() {
   const [memberName, setMemberName] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
   const [memberPassword, setMemberPassword] = useState("");
+  const [showMemberPassword, setShowMemberPassword] = useState(false);
   const [memberRoleId, setMemberRoleId] = useState("");
   const [memberLoading, setMemberLoading] = useState(false);
   const [memberError, setMemberError] = useState("");
@@ -549,16 +552,31 @@ export default function SettingsPage() {
                 <label htmlFor="new-member-pass" className="block text-xs font-semibold mb-1">
                   Kata Sandi Awal (min. 6 karakter)
                 </label>
-                <input
-                  id="new-member-pass"
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="Berikan kata sandi ini ke anggota tim"
-                  value={memberPassword}
-                  onChange={(e) => setMemberPassword(e.target.value)}
-                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
-                />
+                <div className="relative">
+                  <input
+                    id="new-member-pass"
+                    type={showMemberPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    placeholder="Berikan kata sandi ini ke anggota tim"
+                    value={memberPassword}
+                    onChange={(e) => setMemberPassword(e.target.value)}
+                    className="w-full rounded-lg border border-[#d6dbd4] pl-3 pr-10 py-2 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowMemberPassword((prev) => !prev)}
+                    aria-label={showMemberPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+                    title={showMemberPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+                    className="absolute inset-y-0 right-0 flex items-center justify-center px-3 text-[#52605b] hover:text-[#132a23]"
+                  >
+                    {showMemberPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div>
