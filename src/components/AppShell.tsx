@@ -31,6 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     state,
     hydrated,
+    loadingCloud,
     auth,
     activeRoleGroup,
     permissions,
@@ -414,6 +415,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="text-sm font-bold text-[#132a23]">
                   Console Super Admin
                 </span>
+              ) : !hydrated || loadingCloud ? (
+                <div
+                  className="h-9 w-52 sm:w-64 rounded-lg bg-[#eef0ec] animate-pulse"
+                  aria-label="Memuat daftar proyek"
+                />
               ) : allMetrics.length > 0 && activeMetrics ? (
                 <div className="flex items-center gap-2 min-w-0">
                   <label htmlFor="project-switcher" className="sr-only">
@@ -470,7 +476,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Page Content */}
         <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {children}
+          {!isSuperAdmin && (!hydrated || loadingCloud) ? (
+            <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Memuat workspace BinaCost">
+              <div className="space-y-2">
+                <div className="h-3.5 w-48 rounded bg-[#e4e7e2]" />
+                <div className="h-7 w-72 rounded bg-[#dce1db]" />
+              </div>
+              <div className="h-32 rounded-xl bg-white border border-[#e4e7e2]" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="h-24 rounded-xl bg-white border border-[#e4e7e2]" />
+                <div className="h-24 rounded-xl bg-white border border-[#e4e7e2]" />
+                <div className="h-24 rounded-xl bg-white border border-[#e4e7e2]" />
+                <div className="h-24 rounded-xl bg-white border border-[#e4e7e2]" />
+              </div>
+              <div className="h-64 rounded-xl bg-white border border-[#e4e7e2]" />
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
 

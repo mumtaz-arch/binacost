@@ -131,8 +131,20 @@ const EMPTY_AUTH: AuthSessionInfo = {
   trialDaysLeft: null,
 };
 
+const EMPTY_STATE: CashFlowState = {
+  activeProjectId: "",
+  activeRoleGroupId: DEFAULT_ROLE_GROUPS[0].id,
+  roleGroups: DEFAULT_ROLE_GROUPS,
+  teamMembers: [],
+  projects: [],
+  expenses: [],
+  progressReports: [],
+  inflows: [],
+  subcons: [],
+};
+
 export function CashFlowProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<CashFlowState>(SEED_STATE);
+  const [state, setState] = useState<CashFlowState>(EMPTY_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [loadingCloud, setLoadingCloud] = useState(false);
   const [auth, setAuth] = useState<AuthSessionInfo>(EMPTY_AUTH);
@@ -402,10 +414,14 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
                   ? parsed.teamMembers
                   : SEED_STATE.teamMembers,
             });
+          } else {
+            setState(SEED_STATE);
           }
+        } else if (mounted) {
+          setState(SEED_STATE);
         }
       } catch {
-        // Fallback to seed state
+        if (mounted) setState(SEED_STATE);
       } finally {
         if (mounted) setHydrated(true);
       }
