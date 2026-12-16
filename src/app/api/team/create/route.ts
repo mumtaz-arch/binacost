@@ -94,8 +94,11 @@ export async function POST(request: NextRequest) {
   if (!fullName || fullName.length > 100) {
     return NextResponse.json({ error: "Nama lengkap wajib diisi (maks 100 karakter)." }, { status: 400 });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 150) {
-    return NextResponse.json({ error: "Format email tidak valid." }, { status: 400 });
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(email) || email.length > 150) {
+    return NextResponse.json(
+      { error: "Format email tidak valid. Gunakan domain lengkap seperti nama@gmail.com atau nama@perusahaan.co.id." },
+      { status: 400 }
+    );
   }
   if (password.length < 6 || password.length > 72) {
     return NextResponse.json({ error: "Kata sandi harus 6 sampai 72 karakter." }, { status: 400 });

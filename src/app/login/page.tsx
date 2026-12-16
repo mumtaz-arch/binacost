@@ -3,10 +3,16 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Lock } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Lock } from "lucide-react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { BinaCostLogo } from "@/components/BinaCostLogo";
+import {
+  translateAuthError,
+  validateEmail,
+  validatePassword,
+  validateText,
+} from "@/lib/validators";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,10 +26,67 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [touched, setTouched] = useState<{
+    companyName: boolean;
+    fullName: boolean;
+    email: boolean;
+    password: boolean;
+  }>({
+    companyName: false,
+    fullName: false,
+    email: false,
+    password: false,
+  });
+
+  const companyCheck = validateText(
+    companyName,
+    "Nama perusahaan",
+    100,
+    true,
+    2,
+    "PT Bangun Karya Mandiri"
+  );
+  const nameCheck = validateText(fullName, "Nama lengkap", 100, true, 2, "Budi Santoso");
+  const emailCheck = validateEmail(email);
+  const passwordCheck = validatePassword(password);
+
+  const companyError =
+    mode === "register" && touched.companyName && !companyCheck.ok ? companyCheck.error : "";
+  const nameError =
+    mode === "register" && touched.fullName && !nameCheck.ok ? nameCheck.error : "";
+  const emailError = touched.email && !emailCheck.ok ? emailCheck.error : "";
+  const passwordError = touched.password && !passwordCheck.ok ? passwordCheck.error : "";
+
+  const isFormValid =
+    emailCheck.ok &&
+    passwordCheck.ok &&
+    (mode === "login" || (companyCheck.ok && nameCheck.ok));
+
+  const switchMode = (nextMode: "login" | "register") => {
+    setMode(nextMode);
+    setErrorMsg("");
+    setTouched({
+      companyName: false,
+      fullName: false,
+      email: false,
+      password: false,
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+    setTouched({
+      companyName: true,
+      fullName: true,
+      email: true,
+      password: true,
+    });
+
+    if (!isFormValid) {
+      setErrorMsg("Periksa kembali kolom yang masih bertanda merah di atas.");
+      return;
+    }
 
     const supabase = getSupabaseClient();
     if (!supabase || !isSupabaseConfigured) {
@@ -35,45 +98,40 @@ export default function LoginPage() {
     try {
       if (mode === "login") {
         const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: emailCheck.ok ? emailCheck.value : email.trim().toLowerCase(),
           password,
         });
         if (error) {
-          setErrorMsg(error.message);
+          setErrorMsg(translateAuthError(error.message));
           return;
         }
         await refreshCloudData();
         showToast("Berhasil masuk ke workspace BinaCost");
         router.push("/");
       } else {
-        if (!companyName.trim() || !fullName.trim()) {
-          setErrorMsg("Nama perusahaan dan nama lengkap wajib diisi.");
-          return;
-        }
-        if (password.length < 6) {
-          setErrorMsg("Kata sandi minimal 6 karakter.");
-          return;
-        }
+        const cleanCompany = companyCheck.ok ? companyCheck.value : companyName.trim();
+        const cleanName = nameCheck.ok ? nameCheck.value : fullName.trim();
+        const cleanEmail = emailCheck.ok ? emailCheck.value : email.trim().toLowerCase();
 
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: cleanEmail,
           password,
           options: {
             data: {
-              company_name: companyName.trim(),
-              full_name: fullName.trim(),
+              company_name: cleanCompany,
+              full_name: cleanName,
             },
           },
         });
         if (error) {
-          setErrorMsg(error.message);
+          setErrorMsg(translateAuthError(error.message));
           return;
         }
 
         if (data.session) {
           await supabase.rpc("bootstrap_workspace", {
-            p_company_name: companyName.trim(),
-            p_full_name: fullName.trim(),
+            p_company_name: cleanCompany,
+            p_full_name: cleanName,
           });
           await refreshCloudData();
           showToast("Workspace pilot 30 hari siap digunakan");
@@ -83,13 +141,20 @@ export default function LoginPage() {
             "Akun berhasil dibuat. Silakan cek email verifikasi atau langsung masuk.",
             "info"
           );
-          setMode("login");
+          switchMode("login");
         }
       }
     } finally {
       setLoading(false);
     }
   };
+
+  const fieldBorder = (hasErr: boolean, isValid: boolean, isTouched: boolean) =>
+    hasErr
+      ? "border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-200"
+      : isTouched && isValid
+      ? "border-emerald-400 focus:border-[#0f766e]"
+      : "border-[#d6dbd4] focus:border-[#0f766e]";
 
   return (
     <div className="min-h-screen bg-[#f6f7f5] flex items-center justify-center p-4">
@@ -128,10 +193,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-1 p-1 rounded-lg bg-[#f6f7f5] border border-[#e4e7e2] mb-6">
             <button
               type="button"
-              onClick={() => {
-                setMode("login");
-                setErrorMsg("");
-              }}
+              onClick={() => switchMode("login")}
               className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors ${
                 mode === "login"
                   ? "bg-white text-[#132a23] shadow-xs"
@@ -142,10 +204,7 @@ export default function LoginPage() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setMode("register");
-                setErrorMsg("");
-              }}
+              onClick={() => switchMode("register")}
               className={`flex-1 py-2 text-xs font-semibold rounded-md transition-colors ${
                 mode === "register"
                   ? "bg-white text-[#132a23] shadow-xs"
@@ -156,7 +215,7 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {mode === "register" && (
               <>
                 <div>
@@ -167,12 +226,29 @@ export default function LoginPage() {
                     id="reg-company"
                     type="text"
                     required
+                    maxLength={100}
                     placeholder="Contoh: PT Bangun Karya Mandiri"
                     value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2.5 text-sm"
+                    onChange={(e) => {
+                      setCompanyName(e.target.value);
+                      if (!touched.companyName) setTouched((t) => ({ ...t, companyName: true }));
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, companyName: true }))}
+                    aria-invalid={Boolean(companyError)}
+                    className={`w-full rounded-lg border px-3 py-2.5 text-sm outline-none transition-colors ${fieldBorder(
+                      Boolean(companyError),
+                      companyCheck.ok,
+                      touched.companyName
+                    )}`}
                   />
+                  {companyError && (
+                    <p className="mt-1 flex items-start gap-1.5 text-[11px] font-medium text-red-700">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{companyError}</span>
+                    </p>
+                  )}
                 </div>
+
                 <div>
                   <label htmlFor="reg-name" className="block text-xs font-semibold mb-1">
                     Nama Lengkap Owner
@@ -181,11 +257,27 @@ export default function LoginPage() {
                     id="reg-name"
                     type="text"
                     required
-                    placeholder="Nama Anda"
+                    maxLength={100}
+                    placeholder="Contoh: Budi Santoso"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2.5 text-sm"
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (!touched.fullName) setTouched((t) => ({ ...t, fullName: true }));
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, fullName: true }))}
+                    aria-invalid={Boolean(nameError)}
+                    className={`w-full rounded-lg border px-3 py-2.5 text-sm outline-none transition-colors ${fieldBorder(
+                      Boolean(nameError),
+                      nameCheck.ok,
+                      touched.fullName
+                    )}`}
                   />
+                  {nameError && (
+                    <p className="mt-1 flex items-start gap-1.5 text-[11px] font-medium text-red-700">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{nameError}</span>
+                    </p>
+                  )}
                 </div>
               </>
             )}
@@ -198,11 +290,32 @@ export default function LoginPage() {
                 id="auth-email"
                 type="email"
                 required
-                placeholder="nama@perusahaan.com"
+                autoComplete="email"
+                placeholder="nama@gmail.com atau nama@perusahaan.co.id"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2.5 text-sm"
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (!touched.email) setTouched((t) => ({ ...t, email: true }));
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+                aria-invalid={Boolean(emailError)}
+                className={`w-full rounded-lg border px-3 py-2.5 text-sm outline-none transition-colors ${fieldBorder(
+                  Boolean(emailError),
+                  emailCheck.ok,
+                  touched.email
+                )}`}
               />
+              {emailError ? (
+                <p className="mt-1 flex items-start gap-1.5 text-[11px] font-medium text-red-700">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{emailError}</span>
+                </p>
+              ) : touched.email && emailCheck.ok ? (
+                <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Format email valid</span>
+                </p>
+              ) : null}
             </div>
 
             <div>
@@ -215,10 +328,21 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={6}
+                  maxLength={72}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   placeholder="Minimal 6 karakter"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-[#d6dbd4] pl-3 pr-10 py-2.5 text-sm"
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (!touched.password) setTouched((t) => ({ ...t, password: true }));
+                  }}
+                  onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+                  aria-invalid={Boolean(passwordError)}
+                  className={`w-full rounded-lg border pl-3 pr-10 py-2.5 text-sm outline-none transition-colors ${fieldBorder(
+                    Boolean(passwordError),
+                    passwordCheck.ok,
+                    touched.password
+                  )}`}
                 />
                 <button
                   type="button"
@@ -234,6 +358,17 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+              {passwordError ? (
+                <p className="mt-1 flex items-start gap-1.5 text-[11px] font-medium text-red-700">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{passwordError}</span>
+                </p>
+              ) : touched.password && passwordCheck.ok ? (
+                <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Kata sandi memenuhi syarat</span>
+                </p>
+              ) : null}
             </div>
 
             {errorMsg && (

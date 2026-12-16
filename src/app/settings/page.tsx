@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useCashFlow } from "@/context/CashFlowContext";
 import { RolePermissions } from "@/types/costcontrol";
-import { useEscapeKey, validateEmail, validateText } from "@/lib/validators";
+import { useEscapeKey, validateEmail, validatePassword, validateText } from "@/lib/validators";
 
 const PERMISSION_META: { key: keyof RolePermissions; label: string }[] = [
   { key: "canViewMargin", label: "Lihat Margin & SPK" },
@@ -126,8 +126,9 @@ export default function SettingsPage() {
     if (!vName.ok) return setMemberError(vName.error);
     const vEmail = validateEmail(memberEmail);
     if (!vEmail.ok) return setMemberError(vEmail.error);
-    if (memberPassword.length < 6 || memberPassword.length > 72) {
-      return setMemberError("Kata sandi harus antara 6 sampai 72 karakter.");
+    const vPass = validatePassword(memberPassword);
+    if (!vPass.ok) {
+      return setMemberError(vPass.error);
     }
 
     setMemberLoading(true);
@@ -517,7 +518,7 @@ export default function SettingsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateMember} className="space-y-4">
+            <form onSubmit={handleCreateMember} noValidate className="space-y-4">
               <div>
                 <label htmlFor="new-member-name" className="block text-xs font-semibold mb-1">
                   Nama Lengkap
@@ -529,8 +530,17 @@ export default function SettingsPage() {
                   placeholder="Contoh: Budi Santoso"
                   value={memberName}
                   onChange={(e) => setMemberName(e.target.value)}
-                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    memberName && !validateText(memberName, "Nama lengkap", 100, true, 2).ok
+                      ? "border-red-400 bg-red-50/40"
+                      : "border-[#d6dbd4]"
+                  }`}
                 />
+                {memberName && !validateText(memberName, "Nama lengkap", 100, true, 2, "Budi Santoso").ok && (
+                  <p className="mt-1 text-[11px] font-medium text-red-700">
+                    {(validateText(memberName, "Nama lengkap", 100, true, 2, "Budi Santoso") as { ok: false; error: string }).error}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -541,11 +551,22 @@ export default function SettingsPage() {
                   id="new-member-email"
                   type="email"
                   required
-                  placeholder="budi@perusahaan.com"
+                  placeholder="nama@gmail.com atau budi@perusahaan.co.id"
                   value={memberEmail}
                   onChange={(e) => setMemberEmail(e.target.value)}
-                  className="w-full rounded-lg border border-[#d6dbd4] px-3 py-2 text-sm"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                    memberEmail && !validateEmail(memberEmail).ok
+                      ? "border-red-400 bg-red-50/40"
+                      : memberEmail && validateEmail(memberEmail).ok
+                      ? "border-emerald-400"
+                      : "border-[#d6dbd4]"
+                  }`}
                 />
+                {memberEmail && !validateEmail(memberEmail).ok && (
+                  <p className="mt-1 text-[11px] font-medium text-red-700">
+                    {(validateEmail(memberEmail) as { ok: false; error: string }).error}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -561,7 +582,13 @@ export default function SettingsPage() {
                     placeholder="Berikan kata sandi ini ke anggota tim"
                     value={memberPassword}
                     onChange={(e) => setMemberPassword(e.target.value)}
-                    className="w-full rounded-lg border border-[#d6dbd4] pl-3 pr-10 py-2 text-sm"
+                    className={`w-full rounded-lg border pl-3 pr-10 py-2 text-sm ${
+                      memberPassword && !validatePassword(memberPassword).ok
+                        ? "border-red-400 bg-red-50/40"
+                        : memberPassword && validatePassword(memberPassword).ok
+                        ? "border-emerald-400"
+                        : "border-[#d6dbd4]"
+                    }`}
                   />
                   <button
                     type="button"
@@ -577,6 +604,11 @@ export default function SettingsPage() {
                     )}
                   </button>
                 </div>
+                {memberPassword && !validatePassword(memberPassword).ok && (
+                  <p className="mt-1 text-[11px] font-medium text-red-700">
+                    {(validatePassword(memberPassword) as { ok: false; error: string }).error}
+                  </p>
+                )}
               </div>
 
               <div>
