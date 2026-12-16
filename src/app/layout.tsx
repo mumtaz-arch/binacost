@@ -85,29 +85,21 @@ export const metadata: Metadata = {
       "Pantau RAB vs RAP di 8 pos biaya, pengeluaran harian, progres mingguan Site Manager, dan deteksi indikasi boncos lebih awal.",
     images: [
       {
-        url: `${appUrl}/brand/og-logo.png`,
-        secureUrl: `${appUrl}/brand/og-logo.png`,
+        url: `${appUrl}/brand/og-logo.png?v=3`,
+        secureUrl: `${appUrl}/brand/og-logo.png?v=3`,
         width: 800,
         height: 800,
         type: "image/png",
         alt: "Logo BinaCost - Cost Control Proyek Konstruksi",
       },
-      {
-        url: `${appUrl}/brand/og-banner.png`,
-        secureUrl: `${appUrl}/brand/og-banner.png`,
-        width: 1200,
-        height: 630,
-        type: "image/png",
-        alt: "BinaCost - Cost Control Proyek Konstruksi",
-      },
     ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "BinaCost | Cost Control Proyek Konstruksi",
     description:
-      "Pantau RAB vs RAP 8 pos biaya, pengeluaran harian, progres mingguan, dan deteksi boncos lebih awal.",
-    images: [`${appUrl}/brand/og-banner.png`],
+      "Pantau RAB vs RAP 8 pos biaya, pengeluaran harian, progres mingguan, dan deteksi indikasi boncos lebih awal.",
+    images: [`${appUrl}/brand/og-logo.png?v=3`],
   },
 };
 
