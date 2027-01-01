@@ -178,10 +178,12 @@ export function CashFlowProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle();
 
       if (profErr || !profile) {
-        // Auto-bootstrap if user exists in auth but has no profile yet
-        const metaName = String(user.user_metadata?.full_name ?? "Owner");
+        // Auto-bootstrap if user exists in auth (e.g. Google OAuth) but has no profile yet
+        const metaName = String(
+          user.user_metadata?.full_name ?? user.user_metadata?.name ?? "Owner"
+        );
         const metaCompany = String(
-          user.user_metadata?.company_name ?? "Perusahaan Kontraktor"
+          user.user_metadata?.company_name ?? `Workspace ${metaName}`
         );
         await supabase.rpc("bootstrap_workspace", {
           p_company_name: metaCompany,

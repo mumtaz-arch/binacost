@@ -171,6 +171,9 @@ export function translateAuthError(message: string): string {
   if (lower.includes("rate limit") || lower.includes("too many requests")) {
     return "Terlalu banyak percobaan dalam waktu singkat. Tunggu 1 menit lalu coba lagi.";
   }
+  if (lower.includes("unsupported provider") || lower.includes("provider is not enabled")) {
+    return "Login Google sedang dalam aktivasi. Untuk sementara silakan gunakan Email Kerja di bawah.";
+  }
   if (lower.includes("password")) {
     return "Kata sandi belum memenuhi syarat (minimal 6 karakter).";
   }

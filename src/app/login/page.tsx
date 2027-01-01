@@ -36,6 +36,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [touched, setTouched] = useState<{
     companyName: boolean;
@@ -82,6 +83,36 @@ export default function LoginPage() {
       email: false,
       password: false,
     });
+  };
+
+  const handleGoogleLogin = async () => {
+    setErrorMsg("");
+    const supabase = getSupabaseClient();
+    if (!supabase || !isSupabaseConfigured) {
+      setErrorMsg("Konfigurasi Supabase belum tersedia di environment ini.");
+      return;
+    }
+
+    setOauthLoading(true);
+    try {
+      const redirectTo = `${window.location.origin}/`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: "select_account",
+          },
+        },
+      });
+      if (error) {
+        setErrorMsg(translateAuthError(error.message));
+        setOauthLoading(false);
+      }
+    } catch {
+      setErrorMsg("Gagal memulai login Google. Coba lagi sebentar.");
+      setOauthLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -224,6 +255,47 @@ export default function LoginPage() {
             >
               Daftar Pilot 30 Hari
             </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={oauthLoading || loading}
+            className="w-full py-2.5 px-4 rounded-lg bg-white border border-[#d6dbd4] text-[#132a23] text-sm font-semibold hover:bg-[#f6f7f5] disabled:opacity-60 min-h-[44px] inline-flex items-center justify-center gap-2.5 transition-colors mb-4"
+          >
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.76H1.4v3.09A12 12 0 0 0 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.39 14.33A7.22 7.22 0 0 1 5.01 12c0-.81.14-1.6.38-2.33V6.58H1.4A12 12 0 0 0 0 12c0 1.94.46 3.77 1.4 5.42l3.99-3.09Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.58l3.99 3.09A7.16 7.16 0 0 1 12 4.77Z"
+              />
+            </svg>
+            <span>
+              {oauthLoading
+                ? "Menghubungkan ke Google..."
+                : mode === "login"
+                ? "Masuk dengan Google"
+                : "Daftar Cepat dengan Google"}
+            </span>
+          </button>
+
+          <div className="relative flex items-center justify-center my-4">
+            <div className="w-full border-t border-[#e4e7e2]" />
+            <span className="bg-white px-3 text-[11px] font-medium text-[#52605b] shrink-0">
+              atau gunakan email kerja
+            </span>
+            <div className="w-full border-t border-[#e4e7e2]" />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
