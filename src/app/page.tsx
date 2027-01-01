@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -22,18 +23,51 @@ import {
 import { useCashFlow } from "@/context/CashFlowContext";
 import { formatCompactIDR, formatIDR } from "@/lib/calculations";
 import { StatusPill } from "@/components/StatusPill";
+import { LandingPage } from "@/components/LandingPage";
 
 export default function DashboardPage() {
   const {
     activeMetrics,
     allMetrics,
     state,
+    hydrated,
+    loadingCloud,
     auth,
     activeRoleGroup,
     permissions,
     setActiveProjectId,
     seedSampleProjectToCloud,
   } = useCashFlow();
+
+  const [previewMode, setPreviewMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (
+        params.get("preview") === "1" ||
+        window.sessionStorage.getItem("binacost_preview_mode") === "1"
+      ) {
+        setPreviewMode(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleEnterPreview = () => {
+    setPreviewMode(true);
+    try {
+      window.sessionStorage.setItem("binacost_preview_mode", "1");
+    } catch {
+      // Ignore storage errors
+    }
+    window.dispatchEvent(new Event("binacost:enter-preview"));
+  };
+
+  if (hydrated && !loadingCloud && !auth.isAuthenticated && !previewMode) {
+    return <LandingPage onEnterPreview={handleEnterPreview} />;
+  }
 
   if (!activeMetrics) {
     return (

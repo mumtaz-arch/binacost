@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Lock } from "lucide-react";
@@ -19,6 +19,17 @@ export default function LoginPage() {
   const { refreshCloudData, showToast } = useCashFlow();
 
   const [mode, setMode] = useState<"login" | "register">("login");
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "register") {
+        setMode("register");
+      }
+    } catch {
+      // Ignore URL parse issues
+    }
+  }, []);
   const [companyName, setCompanyName] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -393,7 +404,7 @@ export default function LoginPage() {
 
           <div className="mt-6 pt-4 border-t border-[#eef0ec] flex items-center justify-between text-xs">
             <Link
-              href="/"
+              href="/?preview=1"
               className="inline-flex items-center gap-1.5 font-semibold text-[#52605b] hover:text-[#132a23]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />

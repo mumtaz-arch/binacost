@@ -56,16 +56,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [isSuperAdmin, pathname, router]);
 
   const [collapsed, setCollapsed] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
 
   useEffect(() => {
     try {
       if (window.localStorage.getItem("cashflow_sidebar_collapsed") === "1") {
         setCollapsed(true);
       }
+      const params = new URLSearchParams(window.location.search);
+      if (
+        params.get("preview") === "1" ||
+        window.sessionStorage.getItem("binacost_preview_mode") === "1"
+      ) {
+        setPreviewMode(true);
+        window.sessionStorage.setItem("binacost_preview_mode", "1");
+      }
     } catch {
       // Ignore storage errors
     }
-  }, []);
+    const onEnterPreview = () => {
+      setPreviewMode(true);
+      try {
+        window.sessionStorage.setItem("binacost_preview_mode", "1");
+      } catch {
+        // Ignore storage errors
+      }
+    };
+    window.addEventListener("binacost:enter-preview", onEnterPreview);
+    return () => window.removeEventListener("binacost:enter-preview", onEnterPreview);
+  }, [pathname]);
 
   const toggleSidebar = () => {
     setCollapsed((prev) => {
@@ -91,8 +110,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEscapeKey(showNewProject, () => setShowNewProject(false));
 
-  // Full-bleed standalone layout for /login
-  if (pathname === "/login") {
+  // Full-bleed standalone layout for /login and public Landing Page (unauthenticated /)
+  const isPublicLanding =
+    pathname === "/" && hydrated && !loadingCloud && !auth.isAuthenticated && !previewMode;
+
+  if (pathname === "/login" || isPublicLanding) {
     return (
       <>
         {children}
