@@ -144,21 +144,21 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
             className="pointer-events-none absolute bottom-0 left-1/4 h-[320px] w-[420px] rounded-full bg-teal-500/10 blur-3xl"
           />
 
-          <div className="relative max-w-[1180px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 lg:pt-16 pb-0">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-end">
+          <div className="relative max-w-[1180px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 lg:pt-12 pb-0">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-end">
               {/* Left Column: Expensify Conversion Flow */}
-              <div className="lg:col-span-7 pb-12 lg:pb-16">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300 mb-5">
+              <div className="lg:col-span-7 pb-10 lg:pb-14">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300 mb-4">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
                   <span>Cost Control Proyek Konstruksi Indonesia</span>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.08] text-white">
+                <h1 className="text-3xl sm:text-5xl lg:text-[50px] font-bold tracking-tight leading-[1.08] text-white">
                   Cara <span className="text-emerald-400 italic font-extrabold">termudah</span> cegah proyek boncos lebih awal.
                 </h1>
 
                 {/* 3 Crisp Checkmarks */}
-                <ul className="mt-6 space-y-2.5 text-sm sm:text-[15px] text-emerald-50/90">
+                <ul className="mt-5 space-y-2.5 text-sm sm:text-[15px] text-emerald-50/90">
                   <li className="flex items-start gap-2.5">
                     <Check className="h-4 w-4 text-emerald-400 shrink-0 mt-1" aria-hidden="true" />
                     <span>
@@ -284,22 +284,22 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
               </div>
 
               {/* Right Column: Human-Centric Cutout Contractor Portrait + Floating BinaCost UI Cards */}
-              <div className="lg:col-span-5 relative flex items-end justify-center min-h-[430px] sm:min-h-[500px] lg:min-h-[560px]">
+              <div className="lg:col-span-5 relative flex items-end justify-center self-stretch min-h-[460px] sm:min-h-[540px] lg:min-h-[580px]">
                 {/* Soft emerald halo behind portrait */}
                 <div
                   aria-hidden="true"
-                  className="absolute bottom-6 left-1/2 -translate-x-1/2 h-[340px] w-[340px] sm:h-[400px] sm:w-[400px] rounded-full bg-gradient-to-tr from-emerald-500/25 via-teal-400/15 to-transparent blur-2xl"
+                  className="absolute bottom-8 left-1/2 -translate-x-1/2 h-[360px] w-[360px] sm:h-[430px] sm:w-[430px] rounded-full bg-gradient-to-tr from-emerald-500/25 via-teal-400/15 to-transparent blur-2xl"
                 />
 
-                {/* Cutout Portrait (Transparent PNG) */}
+                {/* Cutout Portrait (Transparent PNG) — aligned top-to-bottom with left column */}
                 <img
                   src="/images/hero-contractor.png"
                   alt="Owner dan Project Manager Kontraktor Indonesia menggunakan BinaCost"
-                  className="relative z-10 h-[430px] sm:h-[510px] lg:h-[550px] w-auto object-contain object-bottom select-none drop-shadow-[0_24px_38px_rgba(0,0,0,0.45)]"
+                  className="relative z-10 h-[460px] sm:h-[540px] lg:h-[600px] xl:h-[620px] w-auto object-contain object-bottom select-none drop-shadow-[0_24px_38px_rgba(0,0,0,0.45)]"
                 />
 
-                {/* Floating UI Card 1: Indikasi Boncos Dini (Top-Right) */}
-                <div className="hidden sm:block absolute top-14 -right-2 xl:-right-6 z-20 w-[225px] rounded-xl bg-white text-[#132a23] p-3.5 shadow-2xl shadow-black/35 border border-white/60">
+                {/* Floating UI Card 1: Indikasi Boncos Dini (Shoulder/Chest Right, zero face overlap) */}
+                <div className="hidden sm:block absolute top-[34%] -right-2 xl:-right-6 z-20 w-[205px] rounded-xl bg-white text-[#132a23] p-3.5 shadow-2xl shadow-black/35 border border-white/60">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#52605b]">
                       Indikasi Boncos
@@ -332,7 +332,7 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
                 </div>
 
                 {/* Floating UI Card 2: Saldo Kas & Status Pos (Bottom-Left) */}
-                <div className="absolute bottom-5 left-0 sm:-left-6 z-20 w-[225px] rounded-xl bg-[#0e2d22]/95 backdrop-blur-md text-white p-3.5 shadow-2xl shadow-black/40 border border-emerald-400/25">
+                <div className="absolute bottom-6 left-0 lg:-left-6 z-20 w-[215px] rounded-xl bg-[#0e2d22]/95 backdrop-blur-md text-white p-3.5 shadow-2xl shadow-black/40 border border-emerald-400/25">
                   <div className="flex items-center justify-between text-[10px] font-semibold text-emerald-200/80">
                     <span>PRJ-2601 • Kemang</span>
                     <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">

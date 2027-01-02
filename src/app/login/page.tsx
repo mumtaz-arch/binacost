@@ -110,12 +110,6 @@ export default function LoginPage() {
   };
 
   const handleBackToLanding = () => {
-    try {
-      window.sessionStorage.removeItem("binacost_preview_mode");
-    } catch {
-      // Ignore storage errors
-    }
-    window.dispatchEvent(new Event("binacost:exit-preview"));
     router.push("/");
   };
 
@@ -129,7 +123,7 @@ export default function LoginPage() {
 
     setOauthLoading(true);
     try {
-      const redirectTo = `${window.location.origin}/`;
+      const redirectTo = `${window.location.origin}/dashboard`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -183,7 +177,7 @@ export default function LoginPage() {
         }
         await refreshCloudData();
         showToast("Berhasil masuk ke workspace BinaCost");
-        router.push("/");
+        router.push("/dashboard");
       } else {
         const cleanCompany = companyCheck.ok ? companyCheck.value : companyName.trim();
         const cleanName = nameCheck.ok ? nameCheck.value : fullName.trim();
@@ -211,7 +205,7 @@ export default function LoginPage() {
           });
           await refreshCloudData();
           showToast("Workspace pilot 30 hari siap digunakan");
-          router.push("/");
+          router.push("/dashboard");
         } else {
           showToast(
             "Akun berhasil dibuat. Silakan cek email verifikasi atau langsung masuk.",
@@ -255,7 +249,7 @@ export default function LoginPage() {
             <span>Beranda</span>
           </button>
           <Link
-            href="/?preview=1"
+            href="/dashboard"
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#d6dbd4] font-semibold text-[#132a23] hover:bg-[#f6f7f5] transition-colors"
           >
             <Play className="h-3.5 w-3.5 text-[#0f766e]" aria-hidden="true" />
