@@ -85,6 +85,16 @@ export default function LoginPage() {
     });
   };
 
+  const handleBackToLanding = () => {
+    try {
+      window.sessionStorage.removeItem("binacost_preview_mode");
+    } catch {
+      // Ignore storage errors
+    }
+    window.dispatchEvent(new Event("binacost:exit-preview"));
+    router.push("/");
+  };
+
   const handleGoogleLogin = async () => {
     setErrorMsg("");
     const supabase = getSupabaseClient();
@@ -204,7 +214,14 @@ export default function LoginPage() {
         {/* Left Brand Context Panel */}
         <div className="md:col-span-5 bg-[#132a23] text-white p-7 sm:p-8 flex flex-col justify-between gap-8">
           <div>
-            <BinaCostLogo variant="full" theme="dark" />
+            <button
+              type="button"
+              onClick={handleBackToLanding}
+              title="Kembali ke Halaman Utama BinaCost"
+              className="text-left hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <BinaCostLogo variant="full" theme="dark" />
+            </button>
 
             <h1 className="text-2xl font-bold tracking-tight mt-8 leading-snug">
               Kendalikan RAB vs RAP dan Cegah Boncos Lebih Awal
@@ -474,13 +491,20 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#eef0ec] flex items-center justify-between text-xs">
-            <Link
-              href="/?preview=1"
-              className="inline-flex items-center gap-1.5 font-semibold text-[#52605b] hover:text-[#132a23]"
+          <div className="mt-6 pt-4 border-t border-[#eef0ec] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <button
+              type="button"
+              onClick={handleBackToLanding}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#52605b] hover:text-[#132a23] cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Kembali ke Preview Tanpa Login
+              Kembali ke Beranda
+            </button>
+            <Link
+              href="/?preview=1"
+              className="font-semibold text-[#0f766e] hover:underline"
+            >
+              Coba Preview Tanpa Login
             </Link>
           </div>
         </div>

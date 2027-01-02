@@ -44,7 +44,10 @@ export default function DashboardPage() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      if (
+      if (params.get("preview") === "0") {
+        window.sessionStorage.removeItem("binacost_preview_mode");
+        setPreviewMode(false);
+      } else if (
         params.get("preview") === "1" ||
         window.sessionStorage.getItem("binacost_preview_mode") === "1"
       ) {
@@ -53,6 +56,14 @@ export default function DashboardPage() {
     } catch {
       // Ignore storage errors
     }
+    const onEnterPreview = () => setPreviewMode(true);
+    const onExitPreview = () => setPreviewMode(false);
+    window.addEventListener("binacost:enter-preview", onEnterPreview);
+    window.addEventListener("binacost:exit-preview", onExitPreview);
+    return () => {
+      window.removeEventListener("binacost:enter-preview", onEnterPreview);
+      window.removeEventListener("binacost:exit-preview", onExitPreview);
+    };
   }, []);
 
   const handleEnterPreview = () => {

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   FolderPlus,
   HardHat,
+  Home,
   Layers,
   LayoutDashboard,
   LogIn,
@@ -64,7 +65,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setCollapsed(true);
       }
       const params = new URLSearchParams(window.location.search);
-      if (
+      if (params.get("preview") === "0") {
+        setPreviewMode(false);
+        window.sessionStorage.removeItem("binacost_preview_mode");
+      } else if (
         params.get("preview") === "1" ||
         window.sessionStorage.getItem("binacost_preview_mode") === "1"
       ) {
@@ -82,9 +86,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         // Ignore storage errors
       }
     };
+    const onExitPreview = () => {
+      setPreviewMode(false);
+      try {
+        window.sessionStorage.removeItem("binacost_preview_mode");
+      } catch {
+        // Ignore storage errors
+      }
+    };
     window.addEventListener("binacost:enter-preview", onEnterPreview);
-    return () => window.removeEventListener("binacost:enter-preview", onEnterPreview);
+    window.addEventListener("binacost:exit-preview", onExitPreview);
+    return () => {
+      window.removeEventListener("binacost:enter-preview", onEnterPreview);
+      window.removeEventListener("binacost:exit-preview", onExitPreview);
+    };
   }, [pathname]);
+
+  const exitPreviewMode = () => {
+    setPreviewMode(false);
+    try {
+      window.sessionStorage.removeItem("binacost_preview_mode");
+    } catch {
+      // Ignore storage errors
+    }
+    window.dispatchEvent(new Event("binacost:exit-preview"));
+    router.push("/");
+  };
 
   const toggleSidebar = () => {
     setCollapsed((prev) => {
@@ -242,7 +269,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Link
             href={isSuperAdmin ? "/super-admin" : "/"}
-            title={isSuperAdmin ? "BinaCost Admin" : "BinaCost"}
+            onClick={(e) => {
+              if (!isSuperAdmin && !auth.isAuthenticated) {
+                e.preventDefault();
+                exitPreviewMode();
+              }
+            }}
+            title={
+              isSuperAdmin
+                ? "BinaCost Admin"
+                : !auth.isAuthenticated
+                ? "Kembali ke Halaman Utama BinaCost"
+                : "BinaCost"
+            }
             className="flex items-center gap-3"
           >
             <BinaCostLogo variant="icon" theme="dark" className="shrink-0 ring-1 ring-white/15 rounded-[14px]" />
@@ -348,6 +387,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
+              <button
+                type="button"
+                onClick={exitPreviewMode}
+                title="Kembali ke Beranda"
+                aria-label="Kembali ke Beranda"
+                className="w-full flex items-center justify-center p-2.5 rounded-lg text-emerald-100/80 hover:text-white hover:bg-white/10 border border-white/10"
+              >
+                <Home className="h-4 w-4" aria-hidden="true" />
+              </button>
             </>
           ) : (
             <>
@@ -388,6 +436,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Reset Data Contoh
               </button>
+
+              <button
+                type="button"
+                onClick={exitPreviewMode}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium text-emerald-100/80 hover:text-white hover:bg-white/10 transition-colors border border-white/10"
+              >
+                <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                Kembali ke Beranda
+              </button>
             </>
           )}
 
@@ -427,6 +484,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-3 min-w-0">
               <Link
                 href={isSuperAdmin ? "/super-admin" : "/"}
+                onClick={(e) => {
+                  if (!isSuperAdmin && !auth.isAuthenticated) {
+                    e.preventDefault();
+                    exitPreviewMode();
+                  }
+                }}
                 className="lg:hidden shrink-0 rounded-lg overflow-hidden"
                 aria-label="Beranda BinaCost"
               >
@@ -472,13 +535,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <div className="flex items-center gap-2 shrink-0">
               {!auth.isAuthenticated && (
-                <Link
-                  href="/login"
-                  className="lg:hidden inline-flex items-center gap-1 rounded-lg border border-[#d6dbd4] bg-white px-3 py-2 text-xs font-semibold text-[#132a23] min-h-[40px]"
-                >
-                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                  Masuk
-                </Link>
+                <>
+                  <button
+                    type="button"
+                    onClick={exitPreviewMode}
+                    title="Kembali ke halaman utama BinaCost"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#d6dbd4] bg-white px-3 py-2 text-xs font-semibold text-[#52605b] hover:text-[#132a23] hover:bg-[#f6f7f5] transition-colors min-h-[40px]"
+                  >
+                    <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Beranda</span>
+                  </button>
+                  <Link
+                    href="/login"
+                    className="lg:hidden inline-flex items-center gap-1 rounded-lg border border-[#d6dbd4] bg-white px-3 py-2 text-xs font-semibold text-[#132a23] min-h-[40px]"
+                  >
+                    <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                    Masuk
+                  </Link>
+                </>
               )}
 
               {!isSuperAdmin && permissions.canEditSpkRap && (
