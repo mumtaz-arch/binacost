@@ -942,30 +942,110 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
         </section>
       </main>
 
-      {/* CLEAN FOOTER */}
-      <footer className="border-t border-[#e4e7e2] bg-white py-8 px-4 sm:px-6">
-        <div className="max-w-[1160px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#52605b]">
-          <div className="flex items-center gap-3">
-            <BinaCostLogo variant="icon" theme="light" />
-            <span>
-              <strong className="text-[#132a23]">BinaCost</strong> — Cost Control Proyek Konstruksi Indonesia.
-            </span>
+      {/* PROPER B2B SAAS DEEP EMERALD FOOTER */}
+      <footer className="bg-[#071e16] text-emerald-100/80 border-t border-white/10">
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-12 sm:py-16">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
+            {/* Brand & Positioning */}
+            <div className="lg:col-span-4 space-y-4">
+              <Link href="/" className="inline-block" aria-label="BinaCost Beranda">
+                <BinaCostLogo variant="full" theme="dark" />
+              </Link>
+              <p className="text-xs sm:text-sm text-emerald-100/75 leading-relaxed max-w-xs">
+                Aplikasi Cost Control RAB vs RAP 8 pos biaya untuk kontraktor, pemborong, dan CV/PT konstruksi Indonesia.
+              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-emerald-200">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span>Isolasi Data Perusahaan (RLS) • HTTPS</span>
+              </div>
+            </div>
+
+            {/* Produk */}
+            <div className="lg:col-span-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+                Produk
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a href="#preview-sistem" className="hover:text-white transition-colors">
+                    Tampilan Dashboard
+                  </a>
+                </li>
+                <li>
+                  <a href="#perbandingan" className="hover:text-white transition-colors">
+                    Excel vs BinaCost
+                  </a>
+                </li>
+                <li>
+                  <a href="#fitur" className="hover:text-white transition-colors">
+                    Fitur Utama 8 Pos
+                  </a>
+                </li>
+                <li>
+                  <a href="#harga" className="hover:text-white transition-colors">
+                    Harga &amp; Pilot 30 Hari
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" className="hover:text-white transition-colors">
+                    Pertanyaan Umum (FAQ)
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Akses Aplikasi */}
+            <div className="lg:col-span-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+                Akses Cepat
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <Link href="/login" className="hover:text-white transition-colors">
+                    Masuk Akun
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login?mode=register" className="hover:text-white transition-colors">
+                    Daftar Pilot Gratis
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/dashboard" className="hover:text-white transition-colors">
+                    Preview Tanpa Login
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Komunitas & Info */}
+            <div className="lg:col-span-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+                Ikuti &amp; Hubungi
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a
+                    href="https://www.instagram.com/binacost.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-emerald-300 hover:text-emerald-200 font-medium transition-colors"
+                  >
+                    <span>Instagram @binacost.id</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </li>
+                <li className="text-xs text-emerald-100/70 leading-relaxed pt-1">
+                  Butuh bantuan migrasi template Excel proyek Anda? DM Instagram kami atau daftar Pilot 30 Hari untuk onboarding langsung.
+                </li>
+              </ul>
+            </div>
           </div>
-          <div className="flex items-center gap-5 font-medium">
-            <a
-              href="https://www.instagram.com/binacost.id/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#132a23] transition-colors"
-            >
-              Instagram @binacost.id
-            </a>
-            <Link href="/login" className="hover:text-[#132a23] transition-colors">
-              Masuk
-            </Link>
-            <Link href="/login?mode=register" className="hover:text-[#132a23] transition-colors">
-              Daftar Pilot 30 Hari
-            </Link>
+
+          {/* Bottom Legal Strip */}
+          <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-emerald-100/60">
+            <p>&copy; {new Date().getFullYear()} BinaCost (binacost.web.id). Seluruh hak cipta dilindungi.</p>
+            <p>Dirancang khusus untuk kontraktor Indonesia &bull; Pilot 30 hari tanpa kartu kredit</p>
           </div>
         </div>
       </footer>
