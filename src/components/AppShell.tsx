@@ -214,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-[#f6f7f5] text-[#132a23] flex flex-col lg:flex-row">
       {/* Desktop Sticky Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-[#132a23] text-white border-r border-[#1f3d33] print:hidden transition-[width] duration-200 ${
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-[#071e16] text-white border-r border-white/10 print:hidden transition-[width] duration-200 ${
           collapsed ? "lg:w-[76px]" : "lg:w-64"
         }`}
       >
@@ -270,8 +270,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   collapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2.5"
                 } ${
                   active
-                    ? "bg-[#0f766e] text-white"
-                    : "text-emerald-100/80 hover:bg-white/10 hover:text-white"
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/25"
+                    : "text-emerald-100/75 hover:bg-white/10 hover:text-white border border-transparent"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
