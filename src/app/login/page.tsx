@@ -26,6 +26,10 @@ export default function LoginPage() {
       if (params.get("mode") === "register") {
         setMode("register");
       }
+      const prefillEmail = params.get("email");
+      if (prefillEmail) {
+        setEmail(prefillEmail.trim());
+      }
     } catch {
       // Ignore URL parse issues
     }

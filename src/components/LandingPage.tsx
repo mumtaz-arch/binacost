@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -15,6 +17,7 @@ import {
   Play,
   Printer,
   ShieldCheck,
+  Smartphone,
   Wallet,
   X,
 } from "lucide-react";
@@ -23,6 +26,24 @@ import { BinaCostLogo } from "./BinaCostLogo";
 interface LandingPageProps {
   onEnterPreview: () => void;
 }
+
+const SCALE_OPTIONS = [
+  {
+    id: "small",
+    title: "1–2 Proyek Aktif",
+    sub: "Kontraktor & pemborong",
+  },
+  {
+    id: "medium",
+    title: "3–10 Proyek & Tim",
+    sub: "CV / PT konstruksi",
+  },
+  {
+    id: "subcon",
+    title: "Kas & Sisa Subkon",
+    sub: "Kontrol mandor & termin",
+  },
+] as const;
 
 const SAMPLE_ROWS = [
   { code: "UK-01", name: "Upah Borong Bangunan", rap: "Rp 195,0 Jt", real: "Rp 112,0 Jt", pct: 57, status: "Aman" as const },
@@ -51,28 +72,43 @@ const FAQS = [
 ];
 
 export function LandingPage({ onEnterPreview }: LandingPageProps) {
+  const router = useRouter();
+  const [selectedScale, setSelectedScale] = useState<(typeof SCALE_OPTIONS)[number]["id"]>("small");
+  const [heroEmail, setHeroEmail] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const handleHeroStart = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = heroEmail.trim();
+    const query = trimmed
+      ? `/login?mode=register&email=${encodeURIComponent(trimmed)}`
+      : "/login?mode=register";
+    router.push(query);
+  };
 
   return (
     <div className="min-h-screen bg-[#f6f7f5] text-[#132a23] selection:bg-emerald-200 selection:text-[#132a23]">
-      {/* Sticky Minimal Top Navigation (Ramp / Mercury inspired) */}
-      <header className="sticky top-0 z-40 bg-[#f6f7f5]/90 backdrop-blur-md border-b border-[#e4e7e2]">
-        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      {/* Sticky Deep Emerald Navigation (Expensify-inspired) */}
+      <header className="sticky top-0 z-40 bg-[#071e16]/95 backdrop-blur-md border-b border-white/10">
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="shrink-0" aria-label="BinaCost Beranda">
-            <BinaCostLogo variant="full" theme="light" />
+            <BinaCostLogo variant="full" theme="dark" />
           </Link>
 
-          <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-7 text-sm font-medium text-[#52605b]">
-            <a href="#perbandingan" className="hover:text-[#132a23] transition-colors">
-              Masalah & Solusi
+          <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-7 text-sm font-medium text-emerald-100/80">
+            <a href="#preview-sistem" className="hover:text-white transition-colors">
+              Lihat Dashboard
             </a>
-            <a href="#fitur" className="hover:text-[#132a23] transition-colors">
+            <a href="#perbandingan" className="hover:text-white transition-colors">
+              Masalah &amp; Solusi
+            </a>
+            <a href="#fitur" className="hover:text-white transition-colors">
               Fitur Utama
             </a>
-            <a href="#harga" className="hover:text-[#132a23] transition-colors">
+            <a href="#harga" className="hover:text-white transition-colors">
               Harga
             </a>
-            <a href="#faq" className="hover:text-[#132a23] transition-colors">
+            <a href="#faq" className="hover:text-white transition-colors">
               FAQ
             </a>
           </nav>
@@ -80,13 +116,13 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
           <div className="flex items-center gap-2.5">
             <Link
               href="/login"
-              className="px-3.5 py-2 rounded-lg text-sm font-semibold text-[#132a23] hover:bg-[#e8ece7] transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-emerald-100 hover:bg-white/10 hover:text-white transition-colors"
             >
               Masuk
             </Link>
             <Link
               href="/login?mode=register"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#132a23] text-white text-sm font-semibold hover:bg-[#1c3d33] transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-500 text-[#062016] text-sm font-bold hover:bg-emerald-400 transition-colors"
             >
               <span>Mulai Pilot</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -96,60 +132,260 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
       </header>
 
       <main>
-        {/* HERO SECTION */}
-        <section className="pt-14 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-6">
-          <div className="max-w-[1160px] mx-auto">
-            <div className="max-w-3xl mx-auto text-center">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#dce2da] text-xs font-semibold text-[#0f766e] shadow-2xs mb-6">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                <span>Aplikasi Cost Control Proyek Konstruksi Indonesia</span>
+        {/* EXPENSIFY-INSPIRED DEEP EMERALD HUMAN-CENTRIC HERO */}
+        <section className="relative overflow-hidden bg-[#071e16] text-white">
+          {/* Subtle architectural radial glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 right-0 h-[560px] w-[560px] rounded-full bg-emerald-500/15 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-1/4 h-[320px] w-[420px] rounded-full bg-teal-500/10 blur-3xl"
+          />
+
+          <div className="relative max-w-[1180px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 lg:pt-16 pb-0">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-end">
+              {/* Left Column: Expensify Conversion Flow */}
+              <div className="lg:col-span-7 pb-12 lg:pb-16">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300 mb-5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                  <span>Cost Control Proyek Konstruksi Indonesia</span>
+                </div>
+
+                <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.08] text-white">
+                  Cara <span className="text-emerald-400 italic font-extrabold">termudah</span> cegah proyek boncos lebih awal.
+                </h1>
+
+                {/* 3 Crisp Checkmarks */}
+                <ul className="mt-6 space-y-2.5 text-sm sm:text-[15px] text-emerald-50/90">
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-emerald-400 shrink-0 mt-1" aria-hidden="true" />
+                    <span>
+                      <strong className="text-white">Struktur 8 Pos RAB vs RAP.</strong> Material, Upah Borong, Upah Harian, Subkon, Penunjang, dan Overhead.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-emerald-400 shrink-0 mt-1" aria-hidden="true" />
+                    <span>
+                      <strong className="text-white">Alarm Indikasi Boncos Dini.</strong> Bandingkan progres fisik lapangan vs serapan biaya aktual secara otomatis.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Check className="h-4 w-4 text-emerald-400 shrink-0 mt-1" aria-hidden="true" />
+                    <span>
+                      <strong className="text-white">Import Excel (.xlsx) &amp; Multi-Role.</strong> Pindah dari Excel dalam 5 menit, margin Owner terkunci dari tim lapangan.
+                    </span>
+                  </li>
+                </ul>
+
+                {/* Interactive "Saya ingin mengelola:" 3-card selector */}
+                <div className="mt-7">
+                  <p className="text-xs font-semibold text-emerald-200/80 mb-2.5">
+                    Saya ingin mengelola:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {SCALE_OPTIONS.map((opt) => {
+                      const active = selectedScale === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSelectedScale(opt.id)}
+                          className={`text-left rounded-xl p-3.5 border transition-all cursor-pointer ${
+                            active
+                              ? "bg-[#0e3226] border-emerald-400 shadow-sm shadow-emerald-950/50"
+                              : "bg-white/[0.04] border-white/15 hover:bg-white/[0.08]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span
+                              className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${
+                                active ? "border-emerald-400 bg-emerald-400" : "border-white/40"
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {active && <span className="h-1.5 w-1.5 rounded-full bg-[#071e16]" />}
+                            </span>
+                          </div>
+                          <div className="text-xs font-bold text-white leading-snug">{opt.title}</div>
+                          <div className="text-[11px] text-emerald-100/70 mt-0.5">{opt.sub}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Expensify Pill Email Input + CTA */}
+                <form
+                  onSubmit={handleHeroStart}
+                  className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0 sm:bg-white sm:rounded-full sm:p-1.5 max-w-xl shadow-lg shadow-black/20"
+                >
+                  <label htmlFor="hero-email-input" className="sr-only">
+                    Email kerja Anda
+                  </label>
+                  <input
+                    id="hero-email-input"
+                    type="email"
+                    placeholder="Masukkan email kerja Anda..."
+                    value={heroEmail}
+                    onChange={(e) => setHeroEmail(e.target.value)}
+                    className="flex-1 rounded-full bg-white text-[#132a23] placeholder:text-[#6b7a74] px-5 py-3 sm:py-2.5 text-sm outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#062016] font-bold text-sm px-6 py-3 sm:py-2.5 transition-colors shrink-0 cursor-pointer"
+                  >
+                    <span>Mulai Pilot Gratis</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </form>
+
+                {/* Google Quick Sign-Up + Live Preview */}
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs text-emerald-100/80">
+                  <Link
+                    href="/login?mode=register"
+                    className="inline-flex items-center gap-2 hover:text-white transition-colors"
+                  >
+                    <span>Atau daftar cepat dengan</span>
+                    <span className="h-7 w-7 rounded-full bg-white flex items-center justify-center shadow-xs">
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#4285F4"
+                          d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3a7.17 7.17 0 0 1-10.67-3.76H1.4v3.09A12 12 0 0 0 12 24Z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.39 14.33A7.22 7.22 0 0 1 5.01 12c0-.81.14-1.6.38-2.33V6.58H1.4A12 12 0 0 0 0 12c0 1.94.46 3.77 1.4 5.42l3.99-3.09Z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.58l3.99 3.09A7.16 7.16 0 0 1 12 4.77Z"
+                        />
+                      </svg>
+                    </span>
+                  </Link>
+
+                  <span className="text-white/25 hidden sm:inline">|</span>
+
+                  <button
+                    type="button"
+                    onClick={onEnterPreview}
+                    className="inline-flex items-center gap-1.5 font-semibold text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    <span>Coba Preview Tanpa Login</span>
+                  </button>
+                </div>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#132a23] leading-[1.12]">
-                Pantau RAB vs RAP 8 Pos.{" "}
-                <span className="text-[#0f766e]">Deteksi Proyek Boncos</span> Lebih Awal.
-              </h1>
+              {/* Right Column: Human-Centric Cutout Contractor Portrait + Floating BinaCost UI Cards */}
+              <div className="lg:col-span-5 relative flex items-end justify-center min-h-[430px] sm:min-h-[500px] lg:min-h-[560px]">
+                {/* Soft emerald halo behind portrait */}
+                <div
+                  aria-hidden="true"
+                  className="absolute bottom-6 left-1/2 -translate-x-1/2 h-[340px] w-[340px] sm:h-[400px] sm:w-[400px] rounded-full bg-gradient-to-tr from-emerald-500/25 via-teal-400/15 to-transparent blur-2xl"
+                />
 
-              <p className="mt-5 text-base sm:text-lg text-[#52605b] leading-relaxed max-w-2xl mx-auto">
-                BinaCost menyatukan pengeluaran harian, progres fisik HP Site Manager, serta rekap kas &amp; sisa bayar subkon dalam satu dashboard — agar proyek tidak baru ketahuan tekor saat serah terima.
-              </p>
+                {/* Cutout Portrait (Transparent PNG) */}
+                <img
+                  src="/images/hero-contractor.png"
+                  alt="Owner dan Project Manager Kontraktor Indonesia menggunakan BinaCost"
+                  className="relative z-10 h-[430px] sm:h-[510px] lg:h-[550px] w-auto object-contain object-bottom select-none drop-shadow-[0_24px_38px_rgba(0,0,0,0.45)]"
+                />
 
-              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <Link
-                  href="/login?mode=register"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0f766e] text-white text-sm sm:text-base font-semibold hover:bg-[#0d625c] transition-colors shadow-sm min-h-[48px]"
-                >
-                  <span>Mulai Pilot Gratis 30 Hari</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={onEnterPreview}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white border border-[#d6dbd4] text-[#132a23] text-sm sm:text-base font-semibold hover:bg-[#f0f3ef] transition-colors min-h-[48px]"
-                >
-                  <Play className="h-4 w-4 text-[#0f766e]" aria-hidden="true" />
-                  <span>Coba Preview Tanpa Login</span>
-                </button>
-              </div>
+                {/* Floating UI Card 1: Indikasi Boncos Dini (Top-Right) */}
+                <div className="hidden sm:block absolute top-14 -right-2 xl:-right-6 z-20 w-[225px] rounded-xl bg-white text-[#132a23] p-3.5 shadow-2xl shadow-black/35 border border-white/60">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#52605b]">
+                      Indikasi Boncos
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
+                      +10.8%
+                    </span>
+                  </div>
+                  <div className="space-y-1.5 text-[11px]">
+                    <div>
+                      <div className="flex justify-between font-semibold">
+                        <span className="text-[#52605b]">Progres Fisik</span>
+                        <span className="text-[#0f766e] tabular-nums">58.0%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#eef0ec] mt-1 overflow-hidden">
+                        <div className="h-full w-[58%] rounded-full bg-[#0f766e]" />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between font-semibold">
+                        <span className="text-[#52605b]">Serapan RAP</span>
+                        <span className="text-red-600 tabular-nums">68.8%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#eef0ec] mt-1 overflow-hidden">
+                        <div className="h-full w-[68.8%] rounded-full bg-red-600" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#52605b]">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#0f766e]" aria-hidden="true" />
-                  Gratis 30 hari tanpa kartu kredit
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#0f766e]" aria-hidden="true" />
-                  Import &amp; Export Excel (.xlsx)
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#0f766e]" aria-hidden="true" />
-                  Multi-role (Owner, Admin, Site Manager)
-                </span>
+                {/* Floating UI Card 2: Saldo Kas & Status Pos (Bottom-Left) */}
+                <div className="absolute bottom-5 left-0 sm:-left-6 z-20 w-[225px] rounded-xl bg-[#0e2d22]/95 backdrop-blur-md text-white p-3.5 shadow-2xl shadow-black/40 border border-emerald-400/25">
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-emerald-200/80">
+                    <span>PRJ-2601 • Kemang</span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                      Live
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-lg font-bold tabular-nums text-white">
+                    Rp 70.000.000
+                  </div>
+                  <div className="text-[11px] text-emerald-100/75">Saldo Kas Proyek Aktif</div>
+                  <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
+                    <span className="text-emerald-100/80">Upah Harian</span>
+                    <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-200 font-bold border border-red-400/30">
+                      Boncos 117%
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
 
-            {/* LIVE PRODUCT SHOWCASE WINDOW (Mobbin B2B Finance SaaS Signature) */}
-            <div className="mt-12 sm:mt-16 rounded-2xl border border-[#dce2da] bg-white shadow-xl shadow-[#132a23]/5 overflow-hidden">
+          {/* Bottom Trust Bar (Expensify signature strip) */}
+          <div className="relative z-20 bg-[#0b2a20] border-t border-white/10 py-3.5 px-4 sm:px-6">
+            <div className="max-w-[1180px] mx-auto flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs font-medium text-emerald-100/90 text-center">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                Gratis Pilot 30 Hari Tanpa Kartu Kredit
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                Isolasi Data Perusahaan (RLS) &amp; Enkripsi HTTPS
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                Siap Pakai untuk Pemborong, CV &amp; PT Konstruksi
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* LIVE PRODUCT SHOWCASE WINDOW */}
+        <section id="preview-sistem" className="py-14 sm:py-20 px-4 sm:px-6">
+          <div className="max-w-[1160px] mx-auto">
+            <div className="max-w-2xl mx-auto text-center mb-10">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                Tampilan Dashboard BinaCost
+              </p>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#132a23]">
+                Satu layar untuk lihat kesehatan biaya &amp; kas seluruh proyek
+              </h2>
+            </div>
+
+            <div className="rounded-2xl border border-[#dce2da] bg-white shadow-xl shadow-[#132a23]/5 overflow-hidden">
               {/* Browser Chrome Bar */}
               <div className="px-4 py-3 bg-[#132a23] text-emerald-100/80 flex items-center justify-between gap-3 border-b border-white/10">
                 <div className="flex items-center gap-1.5">
@@ -157,10 +393,10 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
                   <span className="h-2.5 w-2.5 rounded-full bg-white/25" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/25" />
                 </div>
-                <div className="px-3 py-1 rounded-md bg-white/10 text-[11px] font-medium text-white/90 tracking-wide">
+                <div className="px-3 py-1 rounded-md bg-white/10 text-[11px] font-medium text-white/90 tracking-wide truncate">
                   binacost.web.id — PRJ-2601 • Rumah Tinggal 2 Lantai Kemang
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-200 text-[11px] font-semibold border border-red-400/30">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-200 text-[11px] font-semibold border border-red-400/30 shrink-0">
                   <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
                   Indikasi Boncos
                 </span>
@@ -243,7 +479,7 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
                     <button
                       type="button"
                       onClick={onEnterPreview}
-                      className="text-xs font-semibold text-[#0f766e] hover:underline inline-flex items-center gap-1"
+                      className="text-xs font-semibold text-[#0f766e] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       Buka Tabel Lengkap
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -359,8 +595,90 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
           </div>
         </section>
 
+        {/* HUMAN-CENTRIC SITE MANAGER FIELD WORKFLOW SPOTLIGHT */}
+        <section className="py-16 sm:py-20 px-4 sm:px-6">
+          <div className="max-w-[1160px] mx-auto">
+            <div className="rounded-3xl bg-gradient-to-br from-[#ebf3ee] via-white to-[#f6f7f5] border border-[#dce2da] overflow-hidden">
+              <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+                {/* Left: Cutout Site Manager Portrait with Floating Mobile Status */}
+                <div className="lg:col-span-5 relative flex items-end justify-center pt-10 px-6 bg-gradient-to-t from-[#dfece4] to-transparent min-h-[380px] sm:min-h-[430px]">
+                  <img
+                    src="/images/site-manager.png"
+                    alt="Site Manager Kontraktor Indonesia melaporkan progres proyek dari HP"
+                    className="relative z-10 h-[360px] sm:h-[410px] w-auto object-contain object-bottom select-none drop-shadow-[0_18px_28px_rgba(19,42,35,0.18)]"
+                  />
+
+                  {/* Floating Field Update Pill */}
+                  <div className="absolute bottom-5 right-4 sm:right-6 z-20 rounded-xl bg-white/95 backdrop-blur-sm border border-[#dce2da] shadow-lg p-3 w-[205px]">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-[#0f766e]">
+                      <span className="inline-flex items-center gap-1">
+                        <Smartphone className="h-3 w-3" aria-hidden="true" />
+                        Input HP Lapangan
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                        Minggu 19
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-baseline justify-between">
+                      <span className="text-xs font-semibold text-[#52605b]">Progres Fisik</span>
+                      <span className="text-base font-bold text-[#132a23] tabular-nums">72.0%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#eef0ec] mt-1 overflow-hidden">
+                      <div className="h-full w-[72%] rounded-full bg-[#0f766e]" />
+                    </div>
+                    <div className="mt-2 flex items-center gap-1.5 text-[10px] text-[#52605b]">
+                      <Camera className="h-3 w-3 text-[#0f766e]" aria-hidden="true" />
+                      <span>Foto dokumentasi terlampir</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Field Workflow Copy */}
+                <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#0f766e] mb-4">
+                    <HardHat className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Khusus Tim Lapangan &amp; Site Manager</span>
+                  </div>
+
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#132a23] leading-snug">
+                    Site Manager lapor dari HP dalam 30 detik. Margin Owner tetap aman terkunci.
+                  </h2>
+
+                  <p className="mt-3 text-sm sm:text-base text-[#52605b] leading-relaxed">
+                    Tidak perlu lagi kejar-kejaran laporan di grup WhatsApp. Site Manager cukup geser slider progres fisik dan foto kondisi lapangan dari HP — dashboard Owner langsung menghitung ulang budget wajar secara real-time.
+                  </p>
+
+                  <ul className="mt-6 space-y-3 text-sm text-[#132a23]">
+                    {[
+                      "Simulasi dampak progres ke Cost Control langsung terlihat sebelum disimpan.",
+                      "Foto progres tersimpan di storage privat perusahaan (Signed URL terenkripsi).",
+                      "Hak akses ketat: Site Manager tidak bisa melihat Nilai SPK, kontrak, atau margin Owner.",
+                    ].map((point) => (
+                      <li key={point} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="h-4 w-4 text-[#0f766e] shrink-0 mt-0.5" aria-hidden="true" />
+                        <span className="font-medium">{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-7 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={onEnterPreview}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#132a23] text-white text-sm font-semibold hover:bg-[#1c3d33] transition-colors cursor-pointer"
+                    >
+                      <span>Coba Mode Site Manager di Preview</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* 4 CORE FEATURES BENTO GRID */}
-        <section id="fitur" className="py-16 sm:py-20 px-4 sm:px-6">
+        <section id="fitur" className="pb-16 sm:pb-20 px-4 sm:px-6">
           <div className="max-w-[1160px] mx-auto">
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
@@ -566,7 +884,7 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       aria-expanded={isOpen}
-                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 text-sm font-bold text-[#132a23] hover:bg-[#fafbf9] transition-colors"
+                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 text-sm font-bold text-[#132a23] hover:bg-[#fafbf9] transition-colors cursor-pointer"
                     >
                       <span>{item.q}</span>
                       <ChevronDown
@@ -590,7 +908,7 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
 
         {/* FINAL CTA BANNER */}
         <section className="pb-16 sm:pb-20 px-4 sm:px-6">
-          <div className="max-w-[1160px] mx-auto rounded-2xl bg-[#132a23] text-white p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="max-w-[1160px] mx-auto rounded-2xl bg-[#071e16] text-white p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 mb-2">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -614,7 +932,7 @@ export function LandingPage({ onEnterPreview }: LandingPageProps) {
               <button
                 type="button"
                 onClick={onEnterPreview}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/15 border border-white/15 transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/15 border border-white/15 transition-colors cursor-pointer"
               >
                 <Printer className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                 <span>Lihat Demo Interaktif</span>
